@@ -4,7 +4,8 @@
  * ║  여기만 고치면 이름·파트·역할이 바뀝니다.                            ║
  * ║                                                                  ║
  * ║  AGENTS : 파트별 비서. 배열 순서 = 초록 점 번호(사진 왼쪽 위부터)     ║
- * ║    part  파트명 ("일정", "메일" …)                                  ║
+ * ║           사진 초록 점 7개 중 5개가 파트, 나머지 2개는 EXTRA_SPOTS    ║
+ * ║    part  파트명 ("운행", "집안" …)                                  ║                                  ║
  * ║    name  비서 이름            role  맡은 일                          ║
  * ║    greet 한 줄 인사말         emoji 캐릭터 이모지                    ║
  * ║    x, y  초록 점 위치 (사진 가로·세로 대비 %)                        ║
@@ -25,13 +26,20 @@ const OFFICE = {
 
 /* 파트별 비서 — 배열 순서 = 사진 왼쪽 위부터의 초록 점 순서 */
 const AGENTS = [
-  { part: '일정', name: '토끼', emoji: '🐰', role: '일정 담당', greet: '오늘 일정 정리해 뒀어요.', x: 18.48, y: 21.94 },
-  { part: '자료', name: '고양이', emoji: '🐱', role: '자료 조사', greet: '찾아본 거 정리해 둘까요?', x: 34.26, y: 36.46 },
-  { part: '회의', name: '곰', emoji: '🐻', role: '회의 기록', greet: '회의 내용 요약해 뒀어요.', x: 65.36, y: 42.83 },
-  { part: '메일', name: '판다', emoji: '🐼', role: '메일 정리', greet: '안 읽은 메일 세어 봤어요.', x: 19.82, y: 56.53 },
-  { part: '배송', name: '병아리', emoji: '🐣', role: '쇼핑·배송', greet: '배송 어디쯤인지 볼까요?', x: 60.11, y: 55.38 },
-  { part: '돈', name: '햄스터', emoji: '🐹', role: '돈 관리', greet: '이번 달 쓴 돈 정리했어요.', x: 47.28, y: 71.89 },
-  { part: '아이디어', name: '여우', emoji: '🦊', role: '아이디어', greet: '오늘 영상 소재 몇 개 뽑았어요.', x: 70.84, y: 80.76 },
+  { part: '운행', name: '토끼', emoji: '🐰', role: '배차·식단 확인', greet: '오늘 배차 확인해 뒀어요.', x: 18.48, y: 21.94 },
+  { part: '콘텐츠', name: '여우', emoji: '🦊', role: '쇼츠 대본·소재', greet: '오늘 소재 몇 개 뽑았어요.', x: 34.26, y: 36.46 },
+  { part: '사무', name: '판다', emoji: '🐼', role: '메일·서류·신청', greet: '안 읽은 메일 세어 봤어요.', x: 19.82, y: 56.53 },
+  { part: '집안', name: '곰', emoji: '🐻', role: '예주·집안 일정', greet: '예주 일정 챙겨 뒀어요.', x: 60.11, y: 55.38 },
+  { part: '돈', name: '햄스터', emoji: '🐹', role: '포인트·구독·청구서', greet: '이번 달 쓸 돈 정리했어요.', x: 47.28, y: 71.89 },
+];
+
+/* 사진에는 초록 점이 7개 — 5개는 파트 비서, 나머지 2개는 아래와 같이 씁니다.
+   지휘실 책상 바로 아래 점 = 총괄 콩이 / 라운지 쪽 점 = 비어 있는 새 파트 자리 */
+const EXTRA_SPOTS = [
+  { kind: 'manager', part: '', name: '콩이', emoji: '👑', role: '총괄 매니저 · 전체 지휘',
+    greet: '다섯 파트를 제가 지휘하고 있어요.', x: 65.36, y: 42.83 },
+  { kind: 'spare', part: '', name: '새 파트 자리', emoji: '➕', role: '비어 있는 자리',
+    greet: '아직 비어 있어요. 파트를 늘리면 여기 들어옵니다.', x: 70.84, y: 80.76 },
 ];
 
 const ROOMS = [
@@ -74,14 +82,18 @@ const ROOMS = [
     scene.appendChild(label);
   });
 
-  /* ── 초록 점(파트 비서) 버튼 ────────────────────── */
-  const spots = AGENTS.map((a, i) => {
+  /* ── 초록 점 버튼 (파트 5 + 총괄 + 빈 자리) ───────── */
+  const SPOTS = AGENTS.map((a) => Object.assign({ kind: 'part' }, a)).concat(EXTRA_SPOTS);
+
+  const spots = SPOTS.map((a, i) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'hotspot';
+    b.className = 'hotspot' + (a.kind === 'manager' ? ' mgr' : '') + (a.kind === 'spare' ? ' spare' : '');
     b.style.setProperty('--x', a.x + '%');
     b.style.setProperty('--y', a.y + '%');
-    b.setAttribute('aria-label', a.part + ' 파트 담당 비서 ' + a.name + ' — ' + a.role);
+    b.setAttribute('aria-label', a.kind === 'part'
+      ? a.part + ' 파트 담당 비서 ' + a.name + ' — ' + a.role
+      : a.name + ' — ' + a.role);
     b.dataset.index = String(i);
 
     const ring = document.createElement('span');
@@ -98,14 +110,16 @@ const ROOMS = [
 
   /* ── 시트 ─────────────────────────────────────── */
   function openSheet(i) {
-    const a = AGENTS[i];
+    const a = SPOTS[i];
     if (!a) return;
 
     elEmoji.textContent = a.emoji;
     elName.textContent = a.name;
-    elRole.textContent = a.part + ' 파트 · 담당 비서 ' + a.name;
+    elRole.textContent = a.kind === 'part'
+      ? a.part + ' 파트 · 담당 비서 ' + a.name
+      : a.role;                                     // 총괄 → '총괄 매니저 · 전체 지휘'
     elGreet.textContent = a.greet;
-    renderSheetLog(a.part);
+    renderSheetLog(a);
     current = i;
     spots.forEach((s, k) => s.classList.toggle('on', k === i));
 
@@ -303,11 +317,26 @@ const ROOMS = [
     });
   }
 
-  function renderSheetLog(part) {
+  function renderSheetLog(spot) {
     const list = $('sheetLogList');
-    if (!list) return;
+    const box = $('sheetLog');
+    if (!list || !box) return;
     list.textContent = '';
-    const rows = partTasks(part);
+
+    let rows = [];
+    let withPart = false;
+    if (spot.kind === 'spare') {
+      box.hidden = true;                 // 빈 자리는 기록 칸 없이
+      return;
+    }
+    box.hidden = false;
+    if (spot.kind === 'manager') {
+      rows = LOG.tasks.slice(0, PART_MAX);   // 총괄은 전체에서 최신
+      withPart = true;
+    } else {
+      rows = partTasks(spot.part);
+    }
+
     if (!rows.length) {
       const li = document.createElement('li');
       li.className = 'slog-none';
@@ -319,7 +348,7 @@ const ROOMS = [
       const li = document.createElement('li');
       const date = document.createElement('i');
       date.className = 'slog-date';
-      date.textContent = shortDate(t.date);
+      date.textContent = withPart ? t.part + ' ' + shortDate(t.date) : shortDate(t.date);
       const txt = document.createElement('span');
       txt.className = 'slog-text';
       txt.textContent = t.text;
@@ -331,7 +360,7 @@ const ROOMS = [
   function renderLogs() {
     renderPartLogs();
     renderRecent();
-    if (current >= 0 && AGENTS[current]) renderSheetLog(AGENTS[current].part);
+    if (current >= 0 && SPOTS[current]) renderSheetLog(SPOTS[current]);
   }
 
   function loadLog() {
@@ -347,7 +376,7 @@ const ROOMS = [
   const agentList = $('agentList');
   $('workCount').textContent = AGENTS.length;
 
-  // 맨 위: 총괄 매니저(콩이) — 7개 파트를 거느리는 자리
+  // 맨 위: 총괄 매니저(콩이) — 파트 전체를 지휘하는 자리
   const mgrCard = document.createElement('li');
   mgrCard.className = 'mgr-card';
   mgrCard.innerHTML =

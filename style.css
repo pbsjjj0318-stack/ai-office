@@ -416,6 +416,47 @@ ul { list-style: none; padding: 0; }
 
 .hotspot.on::after { animation-duration: 1.6s; }
 
+/* 총괄 매니저 점 — 금색 */
+.hotspot.mgr .ring {
+  background: radial-gradient(circle at 50% 32%, #fff0cc, #f0c273);
+  border-color: rgba(190, 132, 46, .95);
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .8), 0 2px 7px rgba(120, 80, 40, .24);
+}
+
+.hotspot.mgr::after { border-color: rgba(214, 165, 70, .6); }
+
+.hotspot.mgr.on .ring {
+  border-color: #a9741f;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, .8), 0 2px 8px rgba(120, 80, 40, .26);
+}
+
+/* 비어 있는 새 파트 자리 — 점선 회색 + 가운데 + */
+.hotspot.spare .ring {
+  background: #f1e8ec;
+  border-color: rgba(150, 118, 136, .95);
+  border-style: dashed;
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .75), 0 2px 6px rgba(120, 90, 105, .14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hotspot.spare .ring::before {
+  content: "+";
+  color: #a0828f;
+  font-size: 3.4cqw;
+  font-weight: 700;
+  line-height: 1;
+  transform: translateY(-1%);
+}
+
+.hotspot.spare::after { border-color: rgba(170, 140, 158, .35); }
+
+.hotspot.spare.on .ring {
+  border-color: #8d7480;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, .8);
+}
+
 .hotspot:focus-visible {
   outline: 2px solid var(--green-deep);
   outline-offset: 4px;
