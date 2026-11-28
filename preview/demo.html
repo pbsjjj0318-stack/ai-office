@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>캐릭터 이동 시연 · AI 오피스</title>
+<meta name="description" content="AI 오피스 캐릭터 이동 애니메이션 시연 — 3초마다 가동 중인 파트만 책상으로 갑니다">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#eef2e2">
+<style>
+  /* 세이지·크림 톤 — 앱과 같은 색 계열 */
+  :root {
+    --cream: #fbfaf3;
+    --cream-2: #f3f4e7;
+    --line: #e6ead8;
+    --ink: #4b5344;
+    --ink-soft: #7d8671;
+    --sage: #6f8663;
+    --sage-deep: #546a4a;
+    --sage-soft: #e9efe0;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { height: 100%; }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    min-height: 100dvh;
+    background: linear-gradient(180deg, #eef2e2 0%, #f6f8ec 48%, #fbfaf3 100%);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", Pretendard,
+                 "Noto Sans KR", "Malgun Gothic", "맑은 고딕", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    overflow-x: hidden;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 460px;
+    min-height: 100dvh;
+    margin: 0 auto;
+    padding: calc(12px + env(safe-area-inset-top, 0px)) 16px
+             calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .stage { margin: auto 0; }
+
+  /* ── 상단 한 줄: 앱으로 + 일시정지 ─────────────────── */
+  .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .back,
+  .play {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 9px 13px;
+    border: 1px solid var(--line);
+    border-radius: 99px;
+    background: rgba(255, 253, 247, .86);
+    box-shadow: 0 2px 7px rgba(84, 96, 68, .10);
+    color: var(--sage-deep);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: -.02em;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .back:active,
+  .play:active { transform: scale(.97); }
+
+  .play { gap: 4px; }
+
+  /* ── 오피스 그림 ───────────────────────────────────── */
+  .mapcard {
+    padding: 7px;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: linear-gradient(180deg, #fffdf8, #f4f5e8);
+    box-shadow: 0 10px 26px rgba(96, 104, 74, .16);
+  }
+
+  .scene {
+    position: relative;
+    width: 100%;
+    border-radius: 19px;
+    overflow: hidden;
+    line-height: 0;
+    container-type: inline-size;
+  }
+
+  .office {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  /* 작은 안내 라벨 — 과한 배너 대신 한 줄 표시 */
+  .note {
+    position: absolute;
+    left: 9px;
+    top: 9px;
+    z-index: 8;
+    padding: 4px 8px;
+    border: 1px solid rgba(255, 255, 255, .95);
+    border-radius: 99px;
+    background: rgba(255, 253, 247, .93);
+    box-shadow: 0 2px 7px rgba(74, 86, 60, .18);
+    color: #5d6a50;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: -.02em;
+    line-height: 1.35;
+    white-space: nowrap;
+  }
+
+  /* ── 캐릭터 — 앱과 같은 좌표·크기·이동 방식 ─────────────
+   *  left·top(%) 은 캐릭터의 '발밑' 자리입니다. 상태가 바뀌면 그 자리로 걸어갑니다. */
+  .char-wrap {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    height: var(--h);
+    transform: translate(-50%, -100%);
+    pointer-events: none;
+    z-index: 6;
+    will-change: left, top;
+  }
+
+  /* 첫 배치는 제자리에 그냥 놓고, 그 뒤부터 이동 애니메이션 (앱과 동일 .58s) */
+  .scene.ready .char-wrap {
+    transition: left .58s cubic-bezier(.33, .02, .18, 1),
+                top .58s cubic-bezier(.33, .02, .18, 1);
+  }
+
+  .char {
+    display: block;
+    height: 100%;
+    width: auto;
+    user-select: none;
+    -webkit-user-drag: none;
+    filter: drop-shadow(0 2px 3px rgba(58, 66, 46, .30));
+  }
+
+  /* 발밑 파트 이름표 — 책상에서 일할 때만 (앱과 같음) */
+  .char-tag {
+    display: none;
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 2px);
+    transform: translateX(-50%);
+    padding: 1px 5px;
+    border: 1px solid rgba(255, 255, 255, .95);
+    border-radius: 99px;
+    background: rgba(255, 253, 247, .93);
+    box-shadow: 0 2px 5px rgba(60, 76, 50, .18);
+    color: #45563f;
+    font-size: 2.5cqw;
+    font-weight: 800;
+    letter-spacing: -.02em;
+    line-height: 1.35;
+    white-space: nowrap;
+  }
+
+  .char-wrap.at-desk .char-tag { display: block; }
+
+  /* ── 아래 설명 두 줄 ───────────────────────────────── */
+  .line {
+    margin: 12px 2px 0;
+    color: var(--sage-deep);
+    font-size: 13.5px;
+    font-weight: 800;
+    letter-spacing: -.02em;
+    line-height: 1.4;
+  }
+
+  .now {
+    margin: 5px 2px 0;
+    color: var(--ink-soft);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: -.01em;
+    line-height: 1.4;
+  }
+</style>
+</head>
+<body>
+<main class="app">
+
+  <div class="bar">
+    <a class="back" href="../">← 앱으로</a>
+    <button class="play" id="playBtn" type="button" aria-pressed="false">⏸ 일시정지</button>
+  </div>
+
+  <div class="stage">
+  <div class="mapcard">
+    <div class="scene" id="scene" data-state="A">
+      <img class="office" src="../assets/office-empty.jpg" width="1254" height="1254"
+           alt="세이지 그린빛 사무실 — 캐릭터 다섯 마리가 상태에 따라 책상과 라운지를 오갑니다">
+      <span class="note">움직임 시연 · 실제 앱 화면이 아닙니다</span>
+      <!-- 캐릭터는 아래 스크립트가 앱과 같은 좌표로 배치합니다 -->
+    </div>
+  </div>
+
+  <p class="line">가동 중인 파트만 책상으로 갑니다</p>
+  <p class="now" id="now" aria-live="polite">지금 — 곰만 책상에 있습니다 (상태 A)</p>
+  </div>
+
+</main>
+
+<script>
+/* 시연용 — app.js 의 AGENTS / LOUNGE_SEATS 좌표를 그대로 가져왔습니다.
+ *  실제 앱 데이터(data/log.json)는 읽지 않고, 두 상태를 3초마다 번갈아 보여 줍니다. */
+(function () {
+  'use strict';
+
+  var AGENTS = [
+    { part: '운행',   name: '곰',     char: '../assets/char-bear.png',    desk: { x: 36.6, y: 42.5, h: 11.0 } },
+    { part: '콘텐츠', name: '여우',   char: '../assets/char-fox.png',     desk: { x: 51.6, y: 48.2, h: 11.4 } },
+    { part: '사무',   name: '너구리', char: '../assets/char-raccoon.png', desk: { x: 44.3, y: 48.8, h: 11.6 } },
+    { part: '집안',   name: '강아지', char: '../assets/char-dog.png',     desk: { x: 14.6, y: 69.5, h: 12.0 } },
+    { part: '돈',     name: '토끼',   char: '../assets/char-rabbit.png',  desk: { x: 59.6, y: 51.0, h: 11.8 } }
+  ];
+
+  var LOUNGE_SEATS = [
+    { x: 67.5, y: 80.6, h: 8.8 },
+    { x: 73.0, y: 80.9, h: 8.8 },
+    { x: 78.5, y: 80.7, h: 8.8 },
+    { x: 70.5, y: 87.0, h: 9.0 },
+    { x: 76.0, y: 87.2, h: 9.0 }
+  ];
+
+  /* 두 상태 — A: 곰만 책상 / B: 곰·여우·너구리 책상 */
+  var STATES = {
+    A: { on: ['운행'], label: '곰만 책상에 있습니다 (상태 A)' },
+    B: { on: ['운행', '콘텐츠', '사무'], label: '곰·여우·너구리 세 마리가 책상에 있습니다 (상태 B)' }
+  };
+
+  var STEP_MS = 3000;          // 3초마다 상태 전환
+  var scene = document.getElementById('scene');
+  var nowEl = document.getElementById('now');
+  var playBtn = document.getElementById('playBtn');
+
+  /* ── 캐릭터 얹기 ─────────────────────────────── */
+  var chars = AGENTS.map(function (a) {
+    var wrap = document.createElement('span');
+    wrap.className = 'char-wrap';
+    wrap.dataset.part = a.part;
+
+    var img = document.createElement('img');
+    img.className = 'char';
+    img.src = a.char;
+    img.alt = '';
+    img.decoding = 'async';
+    img.draggable = false;
+
+    var tag = document.createElement('span');
+    tag.className = 'char-tag';
+    tag.setAttribute('aria-hidden', 'true');
+    tag.textContent = a.part;
+
+    wrap.append(img, tag);
+    scene.appendChild(wrap);
+    return wrap;
+  });
+
+  function placeChar(el, pos) {
+    el.style.setProperty('--x', pos.x + '%');
+    el.style.setProperty('--y', pos.y + '%');
+    el.style.setProperty('--h', pos.h + 'cqw');
+  }
+
+  /* ── 상태 적용 — 앱의 applyStates() 와 같은 규칙 ─────
+   *   가동 중 → 자기 책상 · 대기 중 → 라운지 자리(순서대로) */
+  function applyState(key) {
+    var st = STATES[key];
+    var on = AGENTS.map(function (a) { return st.on.indexOf(a.part) >= 0; });
+    var seat = 0;
+
+    AGENTS.forEach(function (a, i) {
+      var pos = on[i] ? a.desk : LOUNGE_SEATS[seat++ % LOUNGE_SEATS.length];
+      placeChar(chars[i], pos);
+      chars[i].classList.toggle('at-desk', on[i]);
+    });
+
+    scene.dataset.state = key;
+    nowEl.textContent = '지금 — ' + st.label;
+  }
+
+  /* ── 3초마다 A ↔ B ─────────────────────────── */
+  var state = 'A';
+  var timer = null;
+
+  function tick() {
+    state = state === 'A' ? 'B' : 'A';
+    applyState(state);
+  }
+
+  function play() {
+    if (timer) return;
+    timer = window.setInterval(tick, STEP_MS);
+    playBtn.textContent = '⏸ 일시정지';
+    playBtn.setAttribute('aria-pressed', 'false');
+  }
+
+  function pause() {
+    if (timer) { window.clearInterval(timer); timer = null; }
+    playBtn.textContent = '▶ 다시 재생';
+    playBtn.setAttribute('aria-pressed', 'true');
+  }
+
+  playBtn.addEventListener('click', function () {
+    if (timer) { pause(); } else { play(); }
+  });
+
+  /* 첫 배치는 제자리에 놓고, 다음 프레임부터 이동 애니메이션 */
+  applyState(state);
+  requestAnimationFrame(function () {
+    requestAnimationFrame(function () {
+      scene.classList.add('ready');
+      play();
+    });
+  });
+
+  /* 검증용 손잡이 (화면에는 보이지 않음) */
+  window.demo = {
+    setState: function (k) { applyState(k); state = k; },
+    pause: pause,
+    play: play,
+    current: function () { return state; },
+    isPlaying: function () { return !!timer; }
+  };
+})();
+</script>
+</body>
+</html>
