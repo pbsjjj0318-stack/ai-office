@@ -60,7 +60,7 @@
     </div>
 
     <ul class="chips">
-      <li class="chip chip-on"><span aria-hidden="true">🟢</span><b>5개 파트 가동</b></li>
+      <li class="chip chip-on"><span aria-hidden="true">🟢</span><b id="chipActive">5개 파트 가동</b></li>
       <li class="chip"><span aria-hidden="true">✨</span>움직임 ON</li>
       <li class="chip"><span aria-hidden="true">👥</span>AI 5명</li>
     </ul>
@@ -68,10 +68,15 @@
     <div class="mapcard">
       <div class="scene" id="scene">
         <img class="office" src="assets/office-sage.jpg" width="1254" height="1254"
-             alt="세이지 그린빛 3D 사무실에서 동물 친구들이 각자 책상에서 일하고, 오른쪽 라운지 소파에 강아지가 앉아 있는 모습">
-        <!-- 방 이름표(ROOMS)와 초록 점 버튼(AGENTS)은 app.js 가 만들어 넣습니다 -->
+             alt="세이지 그린빛 3D 사무실 — 가동 중인 파트는 책상에서 일하고, 대기 중인 파트는 오른쪽 아래 라운지 소파 앞에 모여 있습니다">
+        <!-- 방 이름표(ROOMS)와 점 버튼(AGENTS)·라운지 칩은 app.js 가 만들어 넣습니다 -->
       </div>
     </div>
+    <p class="map-summary" id="mapSummary" aria-live="polite">
+      <span>🏢 사무실 <b id="mapOnCount">0</b></span>
+      <i aria-hidden="true">·</i>
+      <span>🛋️ 라운지 <b id="mapIdleCount">0</b></span>
+    </p>
   </section>
 
   <!-- ── 작업실 ─────────────────────────────────── -->
@@ -126,7 +131,10 @@
     <div class="avatar" id="sheetEmoji" aria-hidden="true">🐰</div>
     <div class="who-text">
       <h2 id="sheetName">토끼</h2>
-      <p class="role" id="sheetRole">일정 담당</p>
+      <div class="who-meta">
+        <p class="role" id="sheetRole">일정 담당</p>
+        <span class="sheet-state" id="sheetState">대기 중</span>
+      </div>
     </div>
   </div>
   <p class="greet" id="sheetGreet">오늘 일정 정리해 뒀어요.</p>

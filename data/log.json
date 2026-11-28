@@ -1,6 +1,7 @@
 {
   "updated": "2026-11-28",
   "tasks": [
+    { "date": "2026-11-28", "part": "운행", "agent": "곰", "text": "배차표 2시간 주기 감시 가동 중", "status": "doing" },
     { "date": "2026-11-28", "part": "운행", "agent": "토끼", "text": "배차표 변경 감시, 변동 없음", "status": "done" },
     { "date": "2026-11-28", "part": "운행", "agent": "토끼", "text": "배차 앱 달력 스와이프·날짜 강조 피드백 반영(v100)", "status": "done" },
     { "date": "2026-11-27", "part": "운행", "agent": "토끼", "text": "12월 4일 189번 기사 교대 반영", "status": "done" },

@@ -519,6 +519,86 @@ ul { list-style: none; padding: 0; }
   box-shadow: 0 0 0 3px rgba(255, 255, 255, .8);
 }
 
+/* 대기 중 파트의 책상 — 점 대신 아주 흐린 점선 자국(빈 책상) */
+.hotspot.idle {
+  opacity: .5;
+}
+
+.hotspot.idle .ring {
+  width: 5cqw;
+  height: 5cqw;
+  border-style: dashed;
+  border-color: rgba(124, 128, 104, .9);
+  background: rgba(255, 253, 247, .30);
+  box-shadow: none;
+}
+
+.hotspot.idle::after { animation: none; opacity: 0; }
+
+/* ── 라운지 칩 (대기 중 파트) ─────────────────── */
+.lounge-tray {
+  position: absolute;
+  right: 2.5%;
+  bottom: 4%;
+  z-index: 13;             /* 점(12)보다 위 — 칩이 점의 넓은 탭 영역에 가리지 않게 */
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 3px;
+  max-width: 62%;
+  pointer-events: none;    /* 트레이 빈 곳은 그림 클릭을 막지 않게 */
+}
+
+.lounge-tray[hidden] { display: none; }
+
+.lounge-chip {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 5px 2px 4px;
+  border: 1px solid rgba(255, 255, 255, .95);
+  border-radius: 99px;
+  background: rgba(255, 250, 246, .94);
+  box-shadow: 0 2px 6px rgba(74, 86, 60, .24);
+  color: #6b5a4c;
+  font-family: inherit;
+  font-size: 2.75cqw;
+  font-weight: 800;
+  letter-spacing: -.02em;
+  line-height: 1.3;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform .12s ease, background .18s ease;
+}
+
+.lounge-chip .lc-ico { font-size: 3.2cqw; line-height: 1; }
+
+.lounge-chip:active { transform: scale(.94); background: #fff6f9; }
+
+.lounge-chip:focus-visible {
+  outline: 2px solid var(--green-deep);
+  outline-offset: 2px;
+}
+
+/* 지도 아래 요약 한 줄 */
+.map-summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 9px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  letter-spacing: -.01em;
+}
+
+.map-summary b { color: var(--green-deep); font-weight: 800; }
+.map-summary i { font-style: normal; color: #cbb4bf; }
+
 .hotspot:focus-visible {
   outline: 2px solid var(--green-deep);
   outline-offset: 4px;
@@ -898,6 +978,8 @@ ul { list-style: none; padding: 0; }
 
 .status-rows .sstate-idle { color: #a98b99; }
 
+.status-rows .sdot-idle { background: #dcc4cf; }
+
 /* ── 메모 ─────────────────────────────────────── */
 .memoform {
   display: flex;
@@ -1084,6 +1166,33 @@ ul { list-style: none; padding: 0; }
   font-size: 12px;
   font-weight: 700;
   letter-spacing: -.01em;
+}
+
+/* 역할 배지 옆 상태 한 줄 (가동 중 / 대기 중) */
+.who-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 5px;
+}
+
+.who-meta .role { margin-top: 0; }
+
+.sheet-state {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: #f4ebf0;
+  color: #8d7480;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+}
+
+.sheet-state.on {
+  background: var(--green);
+  color: #fff;
 }
 
 .greet {

@@ -117,6 +117,35 @@ const ROOMS = [
     return b;
   });
 
+  /* ── 라운지 자리 ───────────────────────────────────
+   *  대기 중인 파트는 책상이 아니라 라운지(오른쪽 아래 소파 앞)에 모입니다.
+   *  칩은 applyStates() 가 다시 그립니다. */
+  const loungeTray = document.createElement('div');
+  loungeTray.className = 'lounge-tray';
+  loungeTray.setAttribute('role', 'group');
+  loungeTray.setAttribute('aria-label', '라운지에서 대기 중인 파트');
+  scene.appendChild(loungeTray);
+
+  function makeLoungeChip(a, i) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'lounge-chip';
+    b.dataset.part = a.part;
+    b.setAttribute('aria-label', a.part + ' 파트 ' + a.name + ' — 라운지에서 대기 중');
+    const ico = document.createElement('span');
+    ico.className = 'lc-ico';
+    ico.setAttribute('aria-hidden', 'true');
+    ico.textContent = a.emoji;
+    const nm = document.createElement('span');
+    nm.textContent = a.part;
+    b.append(ico, nm);
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openSheet(i);
+    });
+    return b;
+  }
+
   /* ── 시트 ─────────────────────────────────────── */
   function openSheet(i) {
     const a = SPOTS[i];
@@ -127,6 +156,7 @@ const ROOMS = [
     elRole.textContent = a.kind === 'part'
       ? a.part + ' 파트 · 담당 비서 ' + a.name
       : a.role;                                     // 총괄 → '총괄 매니저 · 전체 지휘'
+    setSheetState(a);
     elGreet.textContent = a.greet;
     renderSheetLog(a);
     current = i;
@@ -143,6 +173,20 @@ const ROOMS = [
       sheet.classList.add('swapping');
     });
     document.body.classList.add('locked');
+  }
+
+  /* 시트 안 상태 한 줄 — 가동 중 / 대기 중 (총괄은 늘 가동, 빈 자리는 없음) */
+  function setSheetState(a) {
+    const st = $('sheetState');
+    if (!st) return;
+    if (a.kind === 'spare') {
+      st.hidden = true;
+      return;
+    }
+    const on = a.kind === 'manager' ? true : isActive(a.part);
+    st.hidden = false;
+    st.textContent = on ? '가동 중' : '대기 중';
+    st.className = 'sheet-state' + (on ? ' on' : '');
   }
 
   function closeSheet() {
@@ -230,6 +274,23 @@ const ROOMS = [
     }
     return out;
   };
+
+  /* ── 상태 판정 규칙 (여기 한 곳에서만) ───────────────
+   *  그 파트의 '가장 최근 기록'의 status 가 doing 이면 '가동 중',
+   *  그 외(done · wait · 기록 없음)는 '대기 중'.
+   *  가장 최근 기록 = data/log.json 을 normalizeLog 로 정리(최신순)한 뒤
+   *  그 파트에서 처음 나오는 항목. */
+  function latestOf(part) {
+    for (let i = 0; i < LOG.tasks.length; i++) {
+      if (LOG.tasks[i].part === part) return LOG.tasks[i];
+    }
+    return null;
+  }
+
+  function isActive(part) {
+    const t = latestOf(part);
+    return !!t && t.status === 'doing';
+  }
 
   function normalizeLog(raw) {
     const known = {};
@@ -377,12 +438,14 @@ const ROOMS = [
     try { url += '?v=' + Date.now(); } catch (e) { /* 그냥 기본 주소로 */ }
     fetch(url, { cache: 'no-store' })
       .then((res) => (res && res.ok ? res.json() : null))
-      .then((data) => { LOG = normalizeLog(data); renderLogs(); })
-      .catch(() => { LOG = { updated: '', tasks: [] }; renderLogs(); });   // 없거나 깨져도 화면은 그대로
+      .then((data) => { LOG = normalizeLog(data); renderLogs(); applyStates(); })
+      .catch(() => { LOG = { updated: '', tasks: [] }; renderLogs(); applyStates(); });   // 없거나 깨져도 화면은 그대로
   }
 
   /* ── 작업실: 파트별 카드 ───────────────────────── */
   const agentList = $('agentList');
+  const partCards = [];      // 파트 카드 (상태 배지·정렬용)
+  const partRows = [];       // 비서현황 줄
   $('workCount').textContent = AGENTS.length;
 
   // 맨 위: 총괄 매니저(콩이) — 파트 전체를 지휘하는 자리
@@ -429,6 +492,7 @@ const ROOMS = [
     });
     li.appendChild(btn);
     agentList.appendChild(li);
+    partCards[i] = { li: li, st: st };
   });
 
   /* ── 비서현황 ─────────────────────────────────── */
@@ -446,11 +510,79 @@ const ROOMS = [
       '<b>' + a.name + '</b><span class="srole">' + a.part + ' 파트 · ' + a.role + '</span>' +
       '<span class="sstate sstate-idle">대기 중</span>';
     statusRows.appendChild(li);
+    partRows.push({ li: li, state: li.querySelector('.sstate'), dot: li.querySelector('.sdot') });
   });
 
   $('statAgents').textContent = AGENTS.length;
   $('statRooms').textContent = AGENTS.length;
-  $('gaugeLabel').textContent = AGENTS.length + '개 파트 모두 대기 중';
+
+  /* ── 상태에 따라 자리 배치 ────────────────────────
+   *  가동 중 → 사무실 책상 점 · 대기 중 → 라운지 칩.
+   *  data/log.json 을 읽은 뒤(loadLog) 부를 때마다 다시 그립니다. */
+  function applyStates() {
+    const on = AGENTS.map((a) => isActive(a.part));
+    const nOn = on.filter(Boolean).length;
+    const nIdle = on.length - nOn;
+
+    /* 1) 지도 — 가동 중 파트만 책상에 점, 대기 중은 흐린 점선 자국 */
+    AGENTS.forEach((a, i) => {
+      const el = spots[i];
+      el.classList.toggle('idle', !on[i]);
+      el.setAttribute('aria-label', a.part + ' 파트 담당 비서 ' + a.name + ' — ' +
+        a.role + ' · ' + (on[i] ? '가동 중, 사무실 책상' : '대기 중, 라운지'));
+      const tag = el.querySelector('.spot-tag');
+      if (tag) tag.hidden = !on[i];
+    });
+
+    /* 2) 라운지 칩 — 대기 중 파트만 */
+    loungeTray.textContent = '';
+    AGENTS.forEach((a, i) => { if (!on[i]) loungeTray.appendChild(makeLoungeChip(a, i)); });
+    loungeTray.hidden = nIdle === 0;
+
+    /* 3) 요약 한 줄 */
+    if ($('mapOnCount')) $('mapOnCount').textContent = String(nOn);
+    if ($('mapIdleCount')) $('mapIdleCount').textContent = String(nIdle);
+
+    /* 4) 작업실 — 배지 + 가동 중 먼저 정렬 */
+    AGENTS.forEach((a, i) => {
+      const c = partCards[i];
+      if (!c) return;
+      c.st.textContent = on[i] ? '가동 중' : '대기 중';
+      c.st.className = 'ast' + (on[i] ? ' ast-on' : '');
+    });
+    AGENTS.map((a, i) => i)
+      .sort((x, y) => (on[y] ? 1 : 0) - (on[x] ? 1 : 0) || x - y)
+      .forEach((i) => { if (partCards[i]) agentList.appendChild(partCards[i].li); });
+
+    /* 5) 비서현황 — 같은 상태로 */
+    AGENTS.forEach((a, i) => {
+      const r = partRows[i];
+      if (!r) return;
+      r.state.textContent = on[i] ? '가동 중' : '대기 중';
+      r.state.className = 'sstate ' + (on[i] ? 'sstate-on' : 'sstate-idle');
+      if (r.dot) r.dot.classList.toggle('sdot-idle', !on[i]);
+    });
+    AGENTS.map((a, i) => i)
+      .sort((x, y) => (on[y] ? 1 : 0) - (on[x] ? 1 : 0) || x - y)
+      .forEach((i) => { if (partRows[i]) statusRows.appendChild(partRows[i].li); });
+    $('gaugeLabel').textContent = '가동 중 ' + nOn + ' · 대기 중 ' + nIdle;
+    if ($('gaugeFill')) $('gaugeFill').style.width = (AGENTS.length ? nOn / AGENTS.length * 100 : 0) + '%';
+
+    /* 6) 머리말 문구 */
+    if ($('chipActive')) {
+      $('chipActive').textContent = nOn + '개 파트 가동';
+      const chip = $('chipActive').parentElement;
+      if (chip) chip.classList.toggle('chip-on', nOn > 0);
+    }
+    $('introTitle').textContent = nOn === 0
+      ? OFFICE.owner + ', 지금은 모두 라운지에서 대기 중이에요'
+      : (nIdle === 0
+        ? OFFICE.owner + ', ' + AGENTS.length + '개 파트 모두 사무실에서 일하고 있어요'
+        : OFFICE.owner + ', ' + nOn + '개 파트가 일하고 ' + nIdle + '개는 라운지에 있어요');
+
+    /* 7) 시트가 열려 있으면 그 상태 줄도 맞춤 */
+    if (current >= 0 && SPOTS[current]) setSheetState(SPOTS[current]);
+  }
 
   /* ── 메모 (localStorage) ──────────────────────── */
   const MEMO_KEY = 'aiOffice.memos.v1';
@@ -514,6 +646,7 @@ const ROOMS = [
 
   /* ── 기록 불러오기 (실패해도 조용히 '기록 없음') ─── */
   renderLogs();
+  applyStates();
   loadLog();
 })();
 
