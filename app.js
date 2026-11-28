@@ -32,25 +32,25 @@ const OFFICE = {
    대기 중이면 라운지 소파 앞으로 옮겨 갑니다. */
 const AGENTS = [
   { part: '운행', name: '곰', emoji: '🐻', role: '배차·식단 확인', greet: '오늘 배차 확인해 뒀어요.',
-    char: 'assets/char-bear.png',    desk: { x: 36.6, y: 42.5, h: 11.0 } },
+    char: 'assets/char-bear.png',    desk: { x: 20.6, y: 47.6, h: 16.5 } },
   { part: '콘텐츠', name: '여우', emoji: '🦊', role: '쇼츠 대본·소재', greet: '오늘 소재 몇 개 뽑았어요.',
-    char: 'assets/char-fox.png',     desk: { x: 51.6, y: 48.2, h: 11.4 } },
+    char: 'assets/char-fox.png',     desk: { x: 38.8, y: 55.6, h: 16.5 } },
   { part: '사무', name: '너구리', emoji: '🦝', role: '메일·서류·신청', greet: '안 읽은 메일 세어 봤어요.',
-    char: 'assets/char-raccoon.png', desk: { x: 44.3, y: 48.8, h: 11.6 } },
+    char: 'assets/char-raccoon.png', desk: { x: 58.4, y: 41.5, h: 17.2 } },
   { part: '집안', name: '강아지', emoji: '🐶', role: '예주·집안 일정', greet: '예주 일정 챙겨 뒀어요.',
-    char: 'assets/char-dog.png',     desk: { x: 14.6, y: 69.5, h: 12.0 } },
+    char: 'assets/char-dog.png',     desk: { x: 16.8, y: 63.6, h: 16.5 } },
   { part: '돈', name: '토끼', emoji: '🐰', role: '포인트·구독·청구서', greet: '이번 달 쓸 돈 정리했어요.',
-    char: 'assets/char-rabbit.png',  desk: { x: 59.6, y: 51.0, h: 11.8 } },
+    char: 'assets/char-rabbit.png',  desk: { x: 29.1, y: 73.1, h: 16.5 } },
 ];
 
 /* 라운지 자리 — 오른쪽 아래 소파 앞. 대기 중인 파트가 이 순서대로 들어갑니다.
    앞줄(아래) 두 자리는 조금 크게 그려 원근을 맞춥니다. */
 const LOUNGE_SEATS = [
-  { x: 67.5, y: 80.6, h: 8.8 },
-  { x: 73.0, y: 80.9, h: 8.8 },
-  { x: 78.5, y: 80.7, h: 8.8 },
-  { x: 70.5, y: 87.0, h: 9.0 },
-  { x: 76.0, y: 87.2, h: 9.0 },
+  { x: 70.2, y: 72.2, h: 12.8 },   // 소파 왼쪽 좌석
+  { x: 83.1, y: 73.8, h: 12.8 },   // 소파 오른쪽(긴 좌석)
+  { x: 65.4, y: 80.7, h: 13.2 },   // 흰 1인 암체어
+  { x: 70.6, y: 86.9, h: 13.8 },   // 소파 앞 자유석 (테이블 왼쪽)
+  { x: 78.5, y: 83.6, h: 13.8 },   // 소파 앞 자유석 (테이블 오른쪽)
 ];
 
 /* 나머지 두 자리 — 총괄 콩이(유리 회의실 원탁, 파트보다 큰 금색 링)와
@@ -59,14 +59,14 @@ const EXTRA_SPOTS = [
   { kind: 'manager', part: '', name: '콩이', emoji: '👑', role: '총괄 매니저 · 전체 지휘',
     greet: '다섯 파트를 제가 지휘하고 있어요.', tag: '콩이 · 총괄', x: 74.2, y: 41.0 },
   { kind: 'spare', part: '', name: '새 파트 자리', emoji: '➕', role: '비어 있는 자리',
-    greet: '아직 비어 있어요. 파트를 늘리면 여기 들어옵니다.', tag: '새 파트', x: 60.5, y: 77.0 },
+    greet: '아직 비어 있어요. 파트를 늘리면 여기 들어옵니다.', tag: '새 파트', x: 58.5, y: 85.0 },
 ];
 
 const ROOMS = [
   { emoji: '🌿', name: '대회의실', x: 82.5, y: 20.5 },                 // 오른쪽 유리 회의실
   { emoji: '📚', name: '자료실', x: 94.0, y: 45.5 },                  // 오른쪽 책장
   { emoji: '🚪', name: '현관', x: 26, y: 83 },                        // 아래 계단·출입구
-  { emoji: '🛋️', name: '라운지', x: 87.0, y: 63.5 },                 // 오른쪽 아래 소파
+  { emoji: '🛋️', name: '라운지', x: 72.0, y: 57.0 },                 // 오른쪽 아래 소파
 ];
 
 (function () {
