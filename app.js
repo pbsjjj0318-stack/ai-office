@@ -3,8 +3,9 @@
  * ╔═══════════════════════════════════════════════════════════════════╗
  * ║  여기만 고치면 이름·파트·역할이 바뀝니다.                            ║
  * ║                                                                  ║
- * ║  AGENTS : 파트별 비서. 배열 순서 = 초록 점 번호(사진 왼쪽 위부터)     ║
- * ║           사진 초록 점 7개 중 5개가 파트, 나머지 2개는 EXTRA_SPOTS    ║
+ * ║  AGENTS : 파트별 비서. 배열 순서 = 점 번호 (파트5+총괄+빈자리)               ║
+ * ║           각 파트는 그림 속 자기 책상(집안은 라운지 소파)에 앉고,               ║
+ * ║           점 아래 작은 tag 가 그 자리 이름표입니다.                      ║
  * ║    part  파트명 ("운행", "집안" …)                                  ║                                  ║
  * ║    name  비서 이름            role  맡은 일                          ║
  * ║    greet 한 줄 인사말         emoji 캐릭터 이모지                    ║
@@ -24,30 +25,30 @@ const OFFICE = {
   place: '물금 오피스',
 };
 
-/* 파트별 비서 — 배열 순서 = 사진 왼쪽 위부터의 초록 점 순서 */
+/* 파트별 비서 — 각자 그림 속 다른 책상에 앉아 있습니다 */
 const AGENTS = [
-  { part: '운행', name: '토끼', emoji: '🐰', role: '배차·식단 확인', greet: '오늘 배차 확인해 뒀어요.', x: 18.48, y: 21.94 },
-  { part: '콘텐츠', name: '여우', emoji: '🦊', role: '쇼츠 대본·소재', greet: '오늘 소재 몇 개 뽑았어요.', x: 34.26, y: 36.46 },
-  { part: '사무', name: '판다', emoji: '🐼', role: '메일·서류·신청', greet: '안 읽은 메일 세어 봤어요.', x: 19.82, y: 56.53 },
-  { part: '집안', name: '곰', emoji: '🐻', role: '예주·집안 일정', greet: '예주 일정 챙겨 뒀어요.', x: 60.11, y: 55.38 },
-  { part: '돈', name: '햄스터', emoji: '🐹', role: '포인트·구독·청구서', greet: '이번 달 쓸 돈 정리했어요.', x: 47.28, y: 71.89 },
+  { part: '운행', name: '곰', emoji: '🐻', role: '배차·식단 확인', greet: '오늘 배차 확인해 뒀어요.', tag: '운행', x: 42.7, y: 55.8 },
+  { part: '콘텐츠', name: '여우', emoji: '🦊', role: '쇼츠 대본·소재', greet: '오늘 소재 몇 개 뽑았어요.', tag: '콘텐츠', x: 22.4, y: 59.0 },
+  { part: '사무', name: '너구리', emoji: '🦝', role: '메일·서류·신청', greet: '안 읽은 메일 세어 봤어요.', tag: '사무', x: 26.7, y: 44.5 },
+  { part: '집안', name: '강아지', emoji: '🐶', role: '예주·집안 일정', greet: '예주 일정 챙겨 뒀어요.', tag: '라운지 · 집안', x: 69.6, y: 64.6 },
+  { part: '돈', name: '토끼', emoji: '🐰', role: '포인트·구독·청구서', greet: '이번 달 쓸 돈 정리했어요.', tag: '돈', x: 33.9, y: 66.5 },
 ];
 
-/* 사진에는 초록 점이 7개 — 5개는 파트 비서, 나머지 2개는 아래와 같이 씁니다.
-   지휘실 책상 바로 아래 점 = 총괄 콩이 / 라운지 쪽 점 = 비어 있는 새 파트 자리 */
+/* 나머지 두 자리 — 총괄 콩이(중앙 큰 책상, 파트보다 큰 금색 점)와
+   비어 있는 다음 파트 자리(라운지 빈 안락의자) */
 const EXTRA_SPOTS = [
   { kind: 'manager', part: '', name: '콩이', emoji: '👑', role: '총괄 매니저 · 전체 지휘',
-    greet: '다섯 파트를 제가 지휘하고 있어요.', x: 65.36, y: 42.83 },
+    greet: '다섯 파트를 제가 지휘하고 있어요.', x: 54.8, y: 36.2 },
   { kind: 'spare', part: '', name: '새 파트 자리', emoji: '➕', role: '비어 있는 자리',
-    greet: '아직 비어 있어요. 파트를 늘리면 여기 들어옵니다.', x: 70.84, y: 80.76 },
+    greet: '아직 비어 있어요. 파트를 늘리면 여기 들어옵니다.', x: 63.5, y: 78.5 },
 ];
 
 const ROOMS = [
-  { emoji: '🌿', name: '대회의실', x: 14, y: 45 },
-  { emoji: '👑', name: '지휘실', x: 74, y: 18, manager: true },   // 총괄 매니저 자리
-  { emoji: '📚', name: '자료실', x: 50, y: 11 },
-  { emoji: '🚪', name: '현관', x: 15, y: 74 },
-  { emoji: '🛋️', name: '라운지', x: 80, y: 68 },
+  { emoji: '🌿', name: '대회의실', x: 80.5, y: 22 },                    // 오른쪽 유리 회의실
+  { emoji: '👑', name: '지휘실', x: 54.8, y: 43.8, manager: true },   // 총괄 매니저 자리(중앙 큰 책상)
+  { emoji: '📚', name: '자료실', x: 86.5, y: 54 },                    // 오른쪽 책장
+  { emoji: '🚪', name: '현관', x: 26, y: 84 },                        // 아래 계단·출입구
+  { emoji: '🛋️', name: '라운지', x: 87.5, y: 63 },                   // 오른쪽 아래 소파
 ];
 
 (function () {
@@ -99,6 +100,14 @@ const ROOMS = [
     const ring = document.createElement('span');
     ring.className = 'ring';
     b.appendChild(ring);
+
+    // 점 아래 작은 이름표 — 이 책상(자리)이 어느 파트인지
+    if (a.tag) {
+      const tag = document.createElement('span');
+      tag.className = 'spot-tag';
+      tag.textContent = a.tag;
+      b.appendChild(tag);
+    }
 
     b.addEventListener('click', (e) => {
       e.stopPropagation();       // 바깥 탭 닫기와 겹치지 않게

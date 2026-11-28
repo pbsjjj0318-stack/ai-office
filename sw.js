@@ -10,7 +10,7 @@
  *  무엇이든 온라인일 때는 새 파일을 그대로 받아 쓰므로,
  *  캐시 때문에 화면이 안 바뀌는 일은 없습니다.
  */
-var CACHE = 'ai-office-v1';
+var CACHE = 'ai-office-v2';
 
 var SHELL = [
   './',
@@ -18,7 +18,7 @@ var SHELL = [
   'style.css',
   'app.js',
   'manifest.webmanifest',
-  'assets/office.jpg',
+  'assets/office-sage.jpg',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
