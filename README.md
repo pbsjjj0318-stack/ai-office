@@ -71,3 +71,19 @@ python3 tools/detect_hotspots.py ../../attachments/<날짜>/<사진>.jpg
 - 작업실·시트는 파트당 최대 2건, 비서현황은 최신 5건까지 보입니다. 기록이 없는 파트는 "아직 기록 없음".
 - 기록이 없는 파트(예: 집안)는 카드와 시트에 "아직 기록 없음"으로 나옵니다.
 - 파일이 없거나 형식이 깨져도 화면은 그대로 뜨고 기록만 "아직 기록 없음"이 됩니다.
+
+## 홈 화면 설치 (PWA)
+
+https://pbsjjj0318-stack.github.io/ai-office/ 를 폰에서 열고, 크롬 오른쪽 위 ⋮ → **홈 화면에 추가**를 누르면 앱처럼 설치됩니다. 설치 가능한 상태면 화면 위쪽에 **📲 홈 화면에 추가** 버튼도 작게 뜹니다.
+
+| 파일 | 설명 |
+| --- | --- |
+| `manifest.webmanifest` | 앱 이름·아이콘·standalone·세로 고정, 테마 `#fbe6ee`, 배경 `#fdf1f5` |
+| `sw.js` | 서비스워커. html·js·css·`data/log.json` 은 네트워크 우선, 이미지는 캐시 우선 + 뒤에서 갱신 |
+| `icons/` | 192 · 512 · maskable 512 · apple-touch 180 (다음 명령으로 다시 만듦) |
+
+```bash
+python3 tools/make_icons.py            # assets/office.jpg 에서 아이콘 다시 만들기
+```
+
+내용을 크게 바꿔 배포할 때는 `sw.js` 맨 위 `CACHE = 'ai-office-v1'` 의 `v1` 숫자를 올려 주세요. (올리지 않아도 온라인에서는 항상 새 파일을 받아 쓰므로 화면이 안 바뀌는 일은 없습니다.)
