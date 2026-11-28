@@ -436,9 +436,10 @@ ul { list-style: none; padding: 0; }
 
 .acard-btn {
   width: 100%;
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 11px;
+  gap: 3px 11px;
   padding: 10px 13px;
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -481,6 +482,7 @@ ul { list-style: none; padding: 0; }
 
 .ast {
   margin-left: auto;
+  justify-self: end;
   flex: 0 0 auto;
   padding: 4px 8px;
   border-radius: 99px;
@@ -488,6 +490,7 @@ ul { list-style: none; padding: 0; }
   color: #8d7480;
   font-size: 10.5px;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .ast-on {
@@ -512,6 +515,148 @@ ul { list-style: none; padding: 0; }
 }
 
 .mgr-card .amain b { color: var(--rose-deep); }
+
+/* 카드 안 최근 기록 (파트당 최대 2줄) */
+.alogs {
+  grid-column: 2 / -1;
+  display: grid;
+  gap: 2px;
+  margin-top: 3px;
+  min-width: 0;
+}
+
+.alog {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: #7b6270;
+  letter-spacing: -.01em;
+}
+
+.alog-date {
+  flex: 0 0 auto;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 10px;
+  color: #b08a9c;
+}
+
+.alog-text {
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-style: normal;
+  overflow-wrap: anywhere;
+}
+
+.alog-none {
+  font-size: 10.5px;
+  color: #b9a3ad;
+  letter-spacing: -.01em;
+}
+
+/* 상태 배지 */
+.lbadge {
+  flex: 0 0 auto;
+  padding: 2px 7px;
+  border-radius: 99px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: -.01em;
+  white-space: nowrap;
+}
+
+.lb-done { background: var(--green-soft); color: var(--green-deep); }
+.lb-doing { background: var(--rose-soft); color: var(--rose); }
+.lb-wait { background: #f6eee9; color: #a2826d; }
+
+/* 비서현황 맨 위 — 최근 한 일 */
+.recent {
+  margin-top: 11px;
+  padding: 12px 13px 13px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--cream);
+  box-shadow: var(--shadow);
+}
+
+.recent-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.recent-top b {
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: -.01em;
+}
+
+.recent-date {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.recent-list {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.rrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 8px;
+  padding: 7px 0 0;
+  border-top: 1px dashed #f7e7ee;
+}
+
+.rrow:first-child { padding-top: 0; border-top: 0; }
+
+.rtop {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+  font-size: 10.5px;
+}
+
+.rtop b {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--rose-deep);
+}
+
+.rtop i {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 600;
+  color: #b08a9c;
+}
+
+.rtext {
+  grid-column: 1 / -1;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: #5f4753;
+  letter-spacing: -.01em;
+  overflow-wrap: anywhere;
+}
+
+.recent-empty {
+  margin-top: 8px;
+  font-size: 11.5px;
+  color: #b9a3ad;
+}
+
+.recent-empty[hidden] { display: none; }
 
 /* ── 비서현황 ─────────────────────────────────── */
 .stats {
@@ -849,6 +994,57 @@ ul { list-style: none; padding: 0; }
   line-height: 1.5;
   letter-spacing: -.01em;
   color: #4d3a45;
+}
+
+/* 시트 안 최근 기록 */
+.sheet-log {
+  margin-top: 10px;
+  padding: 2px 2px 0;
+}
+
+.slog-label {
+  display: inline-block;
+  margin-bottom: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .02em;
+  color: var(--rose);
+}
+
+.slog-list {
+  display: grid;
+  gap: 4px;
+}
+
+.slog-list li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: #6b5260;
+  letter-spacing: -.01em;
+}
+
+.slog-date {
+  flex: 0 0 auto;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  color: #b08a9c;
+}
+
+.slog-text {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.slog-list li .lbadge { align-self: center; }
+
+.slog-list .slog-none {
+  font-size: 11px;
+  color: #b9a3ad;
 }
 
 .sheet.swapping .who,

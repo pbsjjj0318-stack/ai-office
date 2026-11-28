@@ -105,6 +105,7 @@ const ROOMS = [
     elName.textContent = a.name;
     elRole.textContent = a.part + ' 파트 · 담당 비서 ' + a.name;
     elGreet.textContent = a.greet;
+    renderSheetLog(a.part);
     current = i;
     spots.forEach((s, k) => s.classList.toggle('on', k === i));
 
@@ -188,6 +189,160 @@ const ROOMS = [
 
   tabs.forEach((t) => t.addEventListener('click', () => selectTab(t.dataset.tab)));
 
+  /* ── 파트별 최근 기록 (data/log.json) ─────────────
+   *  data/log.json 만 고쳐서 push 하면 화면 기록이 바뀝니다.
+   *  { updated, tasks: [{ date, part, agent, text, status }] }
+   *  status: done(완료) / doing(진행 중) / wait(대기)   part: AGENTS 의 part 와 똑같이
+   */
+  const LOG_URL = 'data/log.json';
+  const STATUS_LABEL = { done: '완료', doing: '진행 중', wait: '대기' };
+  const PART_MAX = 2;      // 작업실·시트에 보이는 파트당 기록 수
+  const RECENT_MAX = 5;    // 비서현황 '최근 한 일' 개수
+  let LOG = { updated: '', tasks: [] };
+
+  const partTasks = (part) => {
+    const out = [];
+    for (let i = 0; i < LOG.tasks.length && out.length < PART_MAX; i++) {
+      if (LOG.tasks[i].part === part) out.push(LOG.tasks[i]);
+    }
+    return out;
+  };
+
+  function normalizeLog(raw) {
+    const known = {};
+    AGENTS.forEach((a) => { known[a.part] = true; });
+    const tasks = [];
+    if (!raw || typeof raw !== 'object' || !Array.isArray(raw.tasks)) {
+      return { updated: '', tasks: tasks };
+    }
+    raw.tasks.forEach((t) => {
+      if (!t || typeof t !== 'object') return;
+      if (!known[t.part]) return;                       // 오타 난 파트는 조용히 건너뜀
+      const text = String(t.text == null ? '' : t.text).trim();
+      if (!text) return;
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(String(t.date || '')) ? String(t.date) : '';
+      tasks.push({
+        date: date,
+        part: t.part,
+        agent: typeof t.agent === 'string' ? t.agent : '',
+        text: text,
+        status: STATUS_LABEL[t.status] ? t.status : 'done',
+      });
+    });
+    tasks.sort((a, b) => b.date.localeCompare(a.date));   // 최신순(같은 날은 파일 순서)
+    const updated = typeof raw.updated === 'string' ? raw.updated : '';
+    return { updated: updated, tasks: tasks };
+  }
+
+  function shortDate(d) {
+    const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(d);
+    return m ? Number(m[1]) + '.' + m[2] : '';
+  }
+
+  function badge(status) {
+    const s = document.createElement('span');
+    s.className = 'lbadge lb-' + status;
+    s.textContent = STATUS_LABEL[status] || STATUS_LABEL.done;
+    return s;
+  }
+
+  const partLogNodes = {};   // part → 작업실 카드의 기록 칸
+
+  function renderPartLogs() {
+    AGENTS.forEach((a) => {
+      const box = partLogNodes[a.part];
+      if (!box) return;
+      box.textContent = '';
+      const list = partTasks(a.part);
+      if (!list.length) {
+        const none = document.createElement('span');
+        none.className = 'alog-none';
+        none.textContent = '아직 기록 없음';
+        box.appendChild(none);
+        return;
+      }
+      list.forEach((t) => {
+        const row = document.createElement('span');
+        row.className = 'alog';
+        const date = document.createElement('i');
+        date.className = 'alog-date';
+        date.textContent = shortDate(t.date);
+        const txt = document.createElement('em');
+        txt.className = 'alog-text';
+        txt.textContent = t.text;
+        row.append(date, txt);
+        box.appendChild(row);
+      });
+    });
+  }
+
+  function renderRecent() {
+    const list = $('recentList');
+    const empty = $('recentEmpty');
+    const dateEl = $('recentDate');
+    if (!list || !empty) return;
+    list.textContent = '';
+    dateEl.textContent = LOG.updated ? '기준 ' + shortDate(LOG.updated) : '';
+    const rows = LOG.tasks.slice(0, RECENT_MAX);
+    empty.hidden = rows.length > 0;
+    rows.forEach((t) => {
+      const li = document.createElement('li');
+      li.className = 'rrow';
+      const top = document.createElement('span');
+      top.className = 'rtop';
+      const part = document.createElement('b');
+      part.textContent = t.part;
+      const date = document.createElement('i');
+      date.textContent = shortDate(t.date);
+      top.append(part, date);
+      const txt = document.createElement('p');
+      txt.className = 'rtext';
+      txt.textContent = t.text;
+      li.append(top, badge(t.status), txt);
+      list.appendChild(li);
+    });
+  }
+
+  function renderSheetLog(part) {
+    const list = $('sheetLogList');
+    if (!list) return;
+    list.textContent = '';
+    const rows = partTasks(part);
+    if (!rows.length) {
+      const li = document.createElement('li');
+      li.className = 'slog-none';
+      li.textContent = '아직 기록 없음';
+      list.appendChild(li);
+      return;
+    }
+    rows.forEach((t) => {
+      const li = document.createElement('li');
+      const date = document.createElement('i');
+      date.className = 'slog-date';
+      date.textContent = shortDate(t.date);
+      const txt = document.createElement('span');
+      txt.className = 'slog-text';
+      txt.textContent = t.text;
+      li.append(date, txt, badge(t.status));
+      list.appendChild(li);
+    });
+  }
+
+  function renderLogs() {
+    renderPartLogs();
+    renderRecent();
+    if (current >= 0 && AGENTS[current]) renderSheetLog(AGENTS[current].part);
+  }
+
+  function loadLog() {
+    let url = LOG_URL;
+    try { url += '?v=' + Date.now(); } catch (e) { /* 그냥 기본 주소로 */ }
+    fetch(url, { cache: 'no-store' })
+      .then((res) => (res && res.ok ? res.json() : null))
+      .then((data) => { LOG = normalizeLog(data); renderLogs(); })
+      .catch(() => { LOG = { updated: '', tasks: [] }; renderLogs(); });   // 없거나 깨져도 화면은 그대로
+  }
+
   /* ── 작업실: 파트별 카드 ───────────────────────── */
   const agentList = $('agentList');
   $('workCount').textContent = AGENTS.length;
@@ -207,11 +362,29 @@ const ROOMS = [
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'acard-btn';
-    btn.innerHTML =
-      '<span class="aava" aria-hidden="true">' + a.emoji + '</span>' +
-      '<span class="amain"><b>' + a.part + ' 파트</b>' +
-      '<small>' + a.name + ' · ' + a.role + '</small></span>' +
-      '<span class="ast">대기 중</span>';
+
+    const ava = document.createElement('span');
+    ava.className = 'aava';
+    ava.setAttribute('aria-hidden', 'true');
+    ava.textContent = a.emoji;
+
+    const main = document.createElement('span');
+    main.className = 'amain';
+    const part = document.createElement('b');
+    part.textContent = a.part + ' 파트';
+    const sub = document.createElement('small');
+    sub.textContent = a.name + ' · ' + a.role;
+    main.append(part, sub);
+
+    const st = document.createElement('span');
+    st.className = 'ast';
+    st.textContent = '대기 중';
+
+    const logs = document.createElement('span');
+    logs.className = 'alogs';
+    partLogNodes[a.part] = logs;
+
+    btn.append(ava, main, st, logs);
     btn.addEventListener('click', (e) => {
       e.stopPropagation();        // 바깥 탭 닫기와 겹치지 않게
       openSheet(i);
@@ -300,4 +473,8 @@ const ROOMS = [
   });
 
   renderMemos();
+
+  /* ── 기록 불러오기 (실패해도 조용히 '기록 없음') ─── */
+  renderLogs();
+  loadLog();
 })();

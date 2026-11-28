@@ -71,6 +71,11 @@
   <!-- ── 비서현황 ───────────────────────────────── -->
   <section class="panel" id="panel-status" role="tabpanel" aria-labelledby="tab-status" hidden>
     <h2 class="ptitle">비서현황</h2>
+    <div class="recent">
+      <div class="recent-top"><b>최근 한 일</b><span class="recent-date" id="recentDate"></span></div>
+      <ul class="recent-list" id="recentList"></ul>
+      <p class="recent-empty" id="recentEmpty" hidden>아직 기록이 없어요.</p>
+    </div>
     <div class="stats">
       <div class="stat"><b id="statAgents">7</b><span>AI</span></div>
       <div class="stat"><b id="statRooms">5</b><span>파트</span></div>
@@ -112,6 +117,10 @@
     </div>
   </div>
   <p class="greet" id="sheetGreet">오늘 일정 정리해 뒀어요.</p>
+  <div class="sheet-log" id="sheetLog">
+    <span class="slog-label">최근</span>
+    <ul class="slog-list" id="sheetLogList"></ul>
+  </div>
 </section>
 
 <script src="app.js"></script>
