@@ -507,3 +507,61 @@ const ROOMS = [
   renderLogs();
   loadLog();
 })();
+
+/* ── 홈 화면 설치(PWA) ─────────────────────────────
+ *  서비스워커 등록 + '홈 화면에 추가' 버튼.
+ *  지원하지 않는 브라우저이거나 등록에 실패해도 화면은 그대로 동작합니다. */
+(function () {
+  'use strict';
+
+  var row = document.getElementById('installRow');
+  var btn = document.getElementById('installBtn');
+
+  /* 오프라인·빠른 실행용 서비스워커 */
+  try {
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function () { /* 실패해도 그냥 웹으로 씀 */ });
+      });
+    }
+  } catch (e) { /* 서비스워커 없는 브라우저 */ }
+
+  /* 이미 홈 화면에서 앱처럼 열렸는지 */
+  function runningStandalone() {
+    try {
+      return window.matchMedia('(display-mode: standalone)').matches ||
+        window.matchMedia('(display-mode: minimal-ui)').matches ||
+        window.navigator.standalone === true;
+    } catch (e) { return false; }
+  }
+
+  var deferred = null;
+
+  function hideInstall() { if (row) row.hidden = true; }
+
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();                     // 크롬 기본 배너 대신 작은 버튼만 띄웁니다
+    deferred = e;
+    if (row && !runningStandalone()) row.hidden = false;
+  });
+
+  if (btn) {
+    btn.addEventListener('click', function () {
+      var p = deferred;
+      deferred = null;
+      hideInstall();
+      if (!p) return;
+      try {
+        p.prompt();
+        if (p.userChoice && typeof p.userChoice.then === 'function') p.userChoice.then(function () {}, function () {});
+      } catch (e) { /* 무시 */ }
+    });
+  }
+
+  window.addEventListener('appinstalled', function () {
+    deferred = null;
+    hideInstall();
+  });
+
+  if (runningStandalone()) hideInstall();
+})();

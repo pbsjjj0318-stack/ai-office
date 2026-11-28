@@ -4,7 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AI 오피스</title>
-<meta name="theme-color" content="#fdf1f5">
+<meta name="description" content="병수님 AI 오피스 — 파트 비서 5명과 한 화면에서">
+<meta name="theme-color" content="#fbe6ee">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="AI오피스">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -21,6 +29,11 @@
     </div>
     <span class="status-chip">가동 중</span>
   </header>
+
+  <!-- ── 홈 화면에 추가 (설치 가능할 때만 app.js 가 보여 줌) ── -->
+  <div class="installrow" id="installRow" hidden>
+    <button class="installbtn" id="installBtn" type="button" title="앱처럼 홈 화면에서 열기">📲 홈 화면에 추가</button>
+  </div>
 
   <!-- ── 탭 ─────────────────────────────────────── -->
   <nav class="tabs" role="tablist" aria-label="오피스 메뉴">
