@@ -1,16 +1,19 @@
 /* AI 오피스 — 화면 동작
  *
  * ╔═══════════════════════════════════════════════════════════════════╗
- * ║  여기만 고치면 이름·파트·역할이 바뀝니다.                            ║
+ * ║  여기만 고치면 이름·파트·역할·자리가 바뀝니다.                        ║
  * ║                                                                  ║
- * ║  AGENTS : 파트별 비서. 배열 순서 = 점 번호 (파트5+총괄+빈자리)               ║
- * ║           각 파트는 그림 속 자기 책상(집안은 라운지 소파)에 앉고,               ║
- * ║           점 아래 작은 tag 가 그 자리 이름표입니다.                      ║
- * ║    part  파트명 ("운행", "집안" …)                                  ║                                  ║
+ * ║  AGENTS : 파트별 비서. 배열 순서 = 자리 번호 (파트5+총괄+빈자리)           ║
+ * ║           가동 중이면 desk(책상 앞)로, 대기 중이면 라운지 자리로            ║
+ * ║           캐릭터 그림이 실제로 걸어갑니다.                               ║
+ * ║    part  파트명 ("운행", "집안" …)                                  ║
  * ║    name  비서 이름            role  맡은 일                          ║
- * ║    greet 한 줄 인사말         emoji 캐릭터 이모지                    ║
- * ║    x, y  초록 점 위치 (사진 가로·세로 대비 %)                        ║
+ * ║    greet 한 줄 인사말         emoji 이모지(카드·시트)                 ║
+ * ║    char  캐릭터 그림 파일 (assets/char-*.png — 배경 투명 PNG)          ║
+ * ║    desk  { x, y, h } 책상 자리. x·y 는 그림 대비 %, y 는 발밑,         ║
+ * ║                       h 는 그림 너비 대비 캐릭터 키(%)                  ║
  * ║                                                                  ║
+ * ║  LOUNGE_SEATS : 라운지 자리 5곳 — 대기 중인 파트가 순서대로 들어갑니다.   ║
  * ║  ROOMS  : 사진 위 방 이름표. x, y (%)와 이름만 고치면 됩니다.         ║
  * ║           manager: true 인 방은 총괄 매니저 자리로 표시됩니다.        ║
  * ║                                                                  ║
@@ -25,30 +28,45 @@ const OFFICE = {
   place: '물금 오피스',
 };
 
-/* 파트별 비서 — 각자 그림 속 다른 책상에 앉아 있습니다 */
+/* 파트별 비서 — 가동 중이면 그림 속 자기 책상 앞에 서 있고,
+   대기 중이면 라운지 소파 앞으로 옮겨 갑니다. */
 const AGENTS = [
-  { part: '운행', name: '곰', emoji: '🐻', role: '배차·식단 확인', greet: '오늘 배차 확인해 뒀어요.', tag: '운행', x: 42.7, y: 55.8 },
-  { part: '콘텐츠', name: '여우', emoji: '🦊', role: '쇼츠 대본·소재', greet: '오늘 소재 몇 개 뽑았어요.', tag: '콘텐츠', x: 22.4, y: 59.0 },
-  { part: '사무', name: '너구리', emoji: '🦝', role: '메일·서류·신청', greet: '안 읽은 메일 세어 봤어요.', tag: '사무', x: 26.7, y: 44.5 },
-  { part: '집안', name: '강아지', emoji: '🐶', role: '예주·집안 일정', greet: '예주 일정 챙겨 뒀어요.', tag: '라운지 · 집안', x: 69.6, y: 64.6 },
-  { part: '돈', name: '토끼', emoji: '🐰', role: '포인트·구독·청구서', greet: '이번 달 쓸 돈 정리했어요.', tag: '돈', x: 33.9, y: 66.5 },
+  { part: '운행', name: '곰', emoji: '🐻', role: '배차·식단 확인', greet: '오늘 배차 확인해 뒀어요.',
+    char: 'assets/char-bear.png',    desk: { x: 36.6, y: 42.5, h: 11.0 } },
+  { part: '콘텐츠', name: '여우', emoji: '🦊', role: '쇼츠 대본·소재', greet: '오늘 소재 몇 개 뽑았어요.',
+    char: 'assets/char-fox.png',     desk: { x: 51.6, y: 48.2, h: 11.4 } },
+  { part: '사무', name: '너구리', emoji: '🦝', role: '메일·서류·신청', greet: '안 읽은 메일 세어 봤어요.',
+    char: 'assets/char-raccoon.png', desk: { x: 44.3, y: 48.8, h: 11.6 } },
+  { part: '집안', name: '강아지', emoji: '🐶', role: '예주·집안 일정', greet: '예주 일정 챙겨 뒀어요.',
+    char: 'assets/char-dog.png',     desk: { x: 14.6, y: 69.5, h: 12.0 } },
+  { part: '돈', name: '토끼', emoji: '🐰', role: '포인트·구독·청구서', greet: '이번 달 쓸 돈 정리했어요.',
+    char: 'assets/char-rabbit.png',  desk: { x: 59.6, y: 51.0, h: 11.8 } },
 ];
 
-/* 나머지 두 자리 — 총괄 콩이(중앙 큰 책상, 파트보다 큰 금색 점)와
+/* 라운지 자리 — 오른쪽 아래 소파 앞. 대기 중인 파트가 이 순서대로 들어갑니다.
+   앞줄(아래) 두 자리는 조금 크게 그려 원근을 맞춥니다. */
+const LOUNGE_SEATS = [
+  { x: 67.5, y: 80.6, h: 8.8 },
+  { x: 73.0, y: 80.9, h: 8.8 },
+  { x: 78.5, y: 80.7, h: 8.8 },
+  { x: 70.5, y: 87.0, h: 9.0 },
+  { x: 76.0, y: 87.2, h: 9.0 },
+];
+
+/* 나머지 두 자리 — 총괄 콩이(유리 회의실 원탁, 파트보다 큰 금색 링)와
    비어 있는 다음 파트 자리(라운지 빈 안락의자) */
 const EXTRA_SPOTS = [
   { kind: 'manager', part: '', name: '콩이', emoji: '👑', role: '총괄 매니저 · 전체 지휘',
-    greet: '다섯 파트를 제가 지휘하고 있어요.', x: 54.8, y: 36.2 },
+    greet: '다섯 파트를 제가 지휘하고 있어요.', tag: '콩이 · 총괄', x: 74.2, y: 41.0 },
   { kind: 'spare', part: '', name: '새 파트 자리', emoji: '➕', role: '비어 있는 자리',
-    greet: '아직 비어 있어요. 파트를 늘리면 여기 들어옵니다.', x: 63.5, y: 78.5 },
+    greet: '아직 비어 있어요. 파트를 늘리면 여기 들어옵니다.', tag: '새 파트', x: 60.5, y: 77.0 },
 ];
 
 const ROOMS = [
-  { emoji: '🌿', name: '대회의실', x: 80.5, y: 22 },                    // 오른쪽 유리 회의실
-  { emoji: '👑', name: '지휘실', x: 54.8, y: 43.8, manager: true },   // 총괄 매니저 자리(중앙 큰 책상)
-  { emoji: '📚', name: '자료실', x: 86.5, y: 54 },                    // 오른쪽 책장
-  { emoji: '🚪', name: '현관', x: 26, y: 84 },                        // 아래 계단·출입구
-  { emoji: '🛋️', name: '라운지', x: 87.5, y: 63 },                   // 오른쪽 아래 소파
+  { emoji: '🌿', name: '대회의실', x: 82.5, y: 20.5 },                 // 오른쪽 유리 회의실
+  { emoji: '📚', name: '자료실', x: 94.0, y: 45.5 },                  // 오른쪽 책장
+  { emoji: '🚪', name: '현관', x: 26, y: 83 },                        // 아래 계단·출입구
+  { emoji: '🛋️', name: '라운지', x: 87.0, y: 63.5 },                 // 오른쪽 아래 소파
 ];
 
 (function () {
@@ -83,15 +101,29 @@ const ROOMS = [
     scene.appendChild(label);
   });
 
-  /* ── 초록 점 버튼 (파트 5 + 총괄 + 빈 자리) ───────── */
+  /* ── 누를 자리 (파트 5 + 총괄 + 빈 자리) ───────────
+   *  화면에는 캐릭터 그림이 보이고, 그 발밑에 투명한 버튼이 함께 움직입니다.
+   *  (그림 자체는 pointer-events:none — 누르는 일은 이 버튼이 맡습니다.) */
   const SPOTS = AGENTS.map((a) => Object.assign({ kind: 'part' }, a)).concat(EXTRA_SPOTS);
+
+  function placeAt(el, pos) {
+    el.style.setProperty('--x', pos.x + '%');
+    el.style.setProperty('--y', pos.y + '%');
+  }
+
+  /* 누를 곳은 캐릭터 그림에 딱 맞춰 둡니다(그림이 작으니 44px 사각형이면 옆 캐릭터를 가림) */
+  function sizeSpot(el, h) {
+    if (!h) return;
+    el.style.setProperty('--w', Math.max(10, h * 0.8) + 'cqw');
+    el.style.setProperty('--h', (h + 0.6) + 'cqw');
+  }
 
   const spots = SPOTS.map((a, i) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'hotspot' + (a.kind === 'manager' ? ' mgr' : '') + (a.kind === 'spare' ? ' spare' : '');
-    b.style.setProperty('--x', a.x + '%');
-    b.style.setProperty('--y', a.y + '%');
+    b.className = 'hotspot' + (a.kind === 'part' ? ' part' : '') +
+      (a.kind === 'manager' ? ' mgr' : '') + (a.kind === 'spare' ? ' spare' : '');
+    placeAt(b, a.desk || a);
     b.setAttribute('aria-label', a.kind === 'part'
       ? a.part + ' 파트 담당 비서 ' + a.name + ' — ' + a.role
       : a.name + ' — ' + a.role);
@@ -101,10 +133,11 @@ const ROOMS = [
     ring.className = 'ring';
     b.appendChild(ring);
 
-    // 점 아래 작은 이름표 — 이 책상(자리)이 어느 파트인지
+    // 빈 자리처럼 이름표가 필요한 자리
     if (a.tag) {
       const tag = document.createElement('span');
       tag.className = 'spot-tag';
+      tag.setAttribute('aria-hidden', 'true');
       tag.textContent = a.tag;
       b.appendChild(tag);
     }
@@ -117,33 +150,37 @@ const ROOMS = [
     return b;
   });
 
-  /* ── 라운지 자리 ───────────────────────────────────
-   *  대기 중인 파트는 책상이 아니라 라운지(오른쪽 아래 소파 앞)에 모입니다.
-   *  칩은 applyStates() 가 다시 그립니다. */
-  const loungeTray = document.createElement('div');
-  loungeTray.className = 'lounge-tray';
-  loungeTray.setAttribute('role', 'group');
-  loungeTray.setAttribute('aria-label', '라운지에서 대기 중인 파트');
-  scene.appendChild(loungeTray);
+  /* ── 캐릭터 — 배경 위에 얹는 투명 PNG ───────────────
+   *  applyStates() 가 상태에 따라 책상(desk) ↔ 라운지(LOUNGE_SEATS)로 옮깁니다.
+   *  left·top 이 바뀌면 CSS transition 이 부드럽게 걸어가게 합니다. */
+  const chars = AGENTS.map((a) => {
+    const wrap = document.createElement('span');
+    wrap.className = 'char-wrap';
+    wrap.dataset.part = a.part;
 
-  function makeLoungeChip(a, i) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'lounge-chip';
-    b.dataset.part = a.part;
-    b.setAttribute('aria-label', a.part + ' 파트 ' + a.name + ' — 라운지에서 대기 중');
-    const ico = document.createElement('span');
-    ico.className = 'lc-ico';
-    ico.setAttribute('aria-hidden', 'true');
-    ico.textContent = a.emoji;
-    const nm = document.createElement('span');
-    nm.textContent = a.part;
-    b.append(ico, nm);
-    b.addEventListener('click', (e) => {
-      e.stopPropagation();
-      openSheet(i);
-    });
-    return b;
+    const img = document.createElement('img');
+    img.className = 'char';
+    img.src = a.char;
+    img.alt = '';               // 이름은 발밑 이름표·시트가 읽어 줍니다
+    img.decoding = 'async';
+    img.draggable = false;
+
+    const tag = document.createElement('span');
+    tag.className = 'char-tag';
+    tag.setAttribute('aria-hidden', 'true');
+    tag.textContent = a.part;
+
+    wrap.append(img, tag);
+    placeAt(wrap, a.desk);
+    wrap.style.setProperty('--h', a.desk.h + 'cqw');
+    scene.appendChild(wrap);
+    return wrap;
+  });
+
+  /* 발밑 위치와 키를 함께 지정 */
+  function placeChar(el, pos) {
+    placeAt(el, pos);
+    el.style.setProperty('--h', pos.h + 'cqw');
   }
 
   /* ── 시트 ─────────────────────────────────────── */
@@ -438,8 +475,18 @@ const ROOMS = [
     try { url += '?v=' + Date.now(); } catch (e) { /* 그냥 기본 주소로 */ }
     fetch(url, { cache: 'no-store' })
       .then((res) => (res && res.ok ? res.json() : null))
-      .then((data) => { LOG = normalizeLog(data); renderLogs(); applyStates(); })
-      .catch(() => { LOG = { updated: '', tasks: [] }; renderLogs(); applyStates(); });   // 없거나 깨져도 화면은 그대로
+      .then((data) => { LOG = normalizeLog(data); renderLogs(); revealStates(); })
+      .catch(() => { LOG = { updated: '', tasks: [] }; renderLogs(); revealStates(); });   // 없거나 깨져도 화면은 그대로
+  }
+
+  /* 첫 배치는 다들 책상 앞에 서 있고, 기록을 읽은 다음 프레임에 자리를 잡습니다.
+   *  (그때부터 CSS transition 이 걸려 대기 중인 파트가 라운지로 걸어갑니다.) */
+  let revealed = false;
+  function revealStates() {
+    if (revealed) { applyStates(); return; }
+    revealed = true;
+    scene.classList.add('ready');
+    requestAnimationFrame(function () { requestAnimationFrame(applyStates); });
   }
 
   /* ── 작업실: 파트별 카드 ───────────────────────── */
@@ -524,26 +571,26 @@ const ROOMS = [
     const nOn = on.filter(Boolean).length;
     const nIdle = on.length - nOn;
 
-    /* 1) 지도 — 가동 중 파트만 책상에 점, 대기 중은 흐린 점선 자국 */
+    /* 1) 지도 — 캐릭터를 제 자리로 옮기고, 그 발밑에 누를 곳을 맞춰 둡니다.
+     *    가동 중 → 책상 앞(desk) · 대기 중 → 라운지 자리(LOUNGE_SEATS) 순서대로 */
+    let seat = 0;
     AGENTS.forEach((a, i) => {
-      const el = spots[i];
-      el.classList.toggle('idle', !on[i]);
-      el.setAttribute('aria-label', a.part + ' 파트 담당 비서 ' + a.name + ' — ' +
+      const pos = on[i] ? a.desk : LOUNGE_SEATS[seat++ % LOUNGE_SEATS.length];
+      placeChar(chars[i], pos);
+      chars[i].classList.toggle('at-desk', on[i]);      // 발밑 이름표는 책상에서 일할 때만
+      placeAt(spots[i], pos);
+      sizeSpot(spots[i], pos.h);
+      spots[i].setAttribute('aria-label', a.part + ' 파트 담당 비서 ' + a.name + ' — ' +
         a.role + ' · ' + (on[i] ? '가동 중, 사무실 책상' : '대기 중, 라운지'));
-      const tag = el.querySelector('.spot-tag');
-      if (tag) tag.hidden = !on[i];
     });
+    // 첫 배치는 제자리에 그냥 놓고, 그 뒤부터는 걸어가는 애니메이션
+    if (!scene.classList.contains('ready')) scene.classList.add('ready');
 
-    /* 2) 라운지 칩 — 대기 중 파트만 */
-    loungeTray.textContent = '';
-    AGENTS.forEach((a, i) => { if (!on[i]) loungeTray.appendChild(makeLoungeChip(a, i)); });
-    loungeTray.hidden = nIdle === 0;
-
-    /* 3) 요약 한 줄 */
+    /* 2) 요약 한 줄 */
     if ($('mapOnCount')) $('mapOnCount').textContent = String(nOn);
     if ($('mapIdleCount')) $('mapIdleCount').textContent = String(nIdle);
 
-    /* 4) 작업실 — 배지 + 가동 중 먼저 정렬 */
+    /* 3) 작업실 — 배지 + 가동 중 먼저 정렬 */
     AGENTS.forEach((a, i) => {
       const c = partCards[i];
       if (!c) return;
@@ -554,7 +601,7 @@ const ROOMS = [
       .sort((x, y) => (on[y] ? 1 : 0) - (on[x] ? 1 : 0) || x - y)
       .forEach((i) => { if (partCards[i]) agentList.appendChild(partCards[i].li); });
 
-    /* 5) 비서현황 — 같은 상태로 */
+    /* 4) 비서현황 — 같은 상태로 */
     AGENTS.forEach((a, i) => {
       const r = partRows[i];
       if (!r) return;
@@ -568,7 +615,7 @@ const ROOMS = [
     $('gaugeLabel').textContent = '가동 중 ' + nOn + ' · 대기 중 ' + nIdle;
     if ($('gaugeFill')) $('gaugeFill').style.width = (AGENTS.length ? nOn / AGENTS.length * 100 : 0) + '%';
 
-    /* 6) 머리말 문구 */
+    /* 5) 머리말 문구 */
     if ($('chipActive')) {
       $('chipActive').textContent = nOn + '개 파트 가동';
       const chip = $('chipActive').parentElement;
@@ -580,7 +627,7 @@ const ROOMS = [
         ? OFFICE.owner + ', ' + AGENTS.length + '개 파트 모두 사무실에서 일하고 있어요'
         : OFFICE.owner + ', ' + nOn + '개 파트가 일하고 ' + nIdle + '개는 라운지에 있어요');
 
-    /* 7) 시트가 열려 있으면 그 상태 줄도 맞춤 */
+    /* 6) 시트가 열려 있으면 그 상태 줄도 맞춤 */
     if (current >= 0 && SPOTS[current]) setSheetState(SPOTS[current]);
   }
 
@@ -646,7 +693,6 @@ const ROOMS = [
 
   /* ── 기록 불러오기 (실패해도 조용히 '기록 없음') ─── */
   renderLogs();
-  applyStates();
   loadLog();
 })();
 

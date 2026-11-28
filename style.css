@@ -366,13 +366,13 @@ ul { list-style: none; padding: 0; }
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 9px 4px 7px;
-  border: 1px solid rgba(255, 255, 255, .95);
+  padding: 3px 7px 3px 6px;
+  border: 1px solid rgba(255, 255, 255, .9);
   border-radius: 99px;
-  background: rgba(255, 253, 247, .90);
-  box-shadow: 0 3px 10px rgba(74, 86, 60, .22);
+  background: rgba(255, 253, 247, .86);
+  box-shadow: 0 2px 7px rgba(74, 86, 60, .18);
   color: #4f5c46;
-  font-size: 10.5px;
+  font-size: 9.5px;
   font-weight: 800;
   letter-spacing: -.02em;
   white-space: nowrap;
@@ -387,17 +387,88 @@ ul { list-style: none; padding: 0; }
   background: rgba(255, 250, 238, .96);
   border-color: #ecd2a2;
   color: #8a5b1c;
-  box-shadow: 0 4px 14px rgba(150, 110, 40, .26);
-  font-size: 11px;
+  box-shadow: 0 3px 11px rgba(150, 110, 40, .24);
+  font-size: 10px;
 }
 
-/* ── 초록 점 핫스팟 ─────────────────────────────── */
+/* ── 캐릭터 — 그림 위에 얹는 투명 PNG ────────────────
+ *  left·top(%) 은 캐릭터의 '발밑' 자리입니다. 상태가 바뀌면 그 자리로 걸어갑니다. */
+.char-wrap {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  height: var(--h);
+  transform: translate(-50%, -100%);   /* 가로 가운데 · 발밑을 기준점으로 */
+  pointer-events: none;                /* 누르는 일은 발밑의 .hotspot 이 맡습니다 */
+  z-index: 6;
+  will-change: left, top;
+}
+
+/* 첫 배치는 제자리에 그냥 놓고(scene.ready 전), 그 뒤부터 이동 애니메이션 */
+.scene.ready .char-wrap {
+  transition: left .58s cubic-bezier(.33, .02, .18, 1),
+              top .58s cubic-bezier(.33, .02, .18, 1);
+}
+
+.char {
+  display: block;
+  height: 100%;
+  width: auto;
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 2px 3px rgba(58, 66, 46, .30));   /* 바닥에 살짝 붙어 보이게 */
+}
+
+/* 캐릭터 발밑 이름표 — 책상에서 일할 때만.
+   라운지에 여럿이 모이면 글자가 서로 겹쳐서 그때는 뺍니다. */
+.char-tag {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 2px);
+  transform: translateX(-50%);
+  padding: 1px 5px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, .95);
+  background: rgba(255, 253, 247, .93);
+  box-shadow: 0 2px 5px rgba(60, 76, 50, .18);
+  color: #45563f;
+  font-size: 2.5cqw;
+  font-weight: 800;
+  letter-spacing: -.02em;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.char-wrap.at-desk .char-tag { display: block; }
+
+/* 빈 자리 같은, 캐릭터가 없는 자리의 작은 이름표 */
+.spot-tag {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 3.4cqw);
+  transform: translateX(-50%);
+  padding: 1px 5px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, .9);
+  background: rgba(255, 253, 247, .9);
+  box-shadow: 0 2px 5px rgba(60, 76, 50, .16);
+  color: #6f7659;
+  font-size: 2.4cqw;
+  font-weight: 800;
+  letter-spacing: -.02em;
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* ── 누를 자리 (캐릭터 발밑의 투명한 버튼) ───────────── */
 .hotspot {
   position: absolute;
   left: var(--x);
   top: var(--y);
-  width: 44px;
-  height: 44px;
+  width: var(--w, 44px);
+  height: var(--h, 44px);
   padding: 0;
   border: 0;
   background: none;
@@ -406,54 +477,59 @@ ul { list-style: none; padding: 0; }
   place-items: center;
   cursor: pointer;
   touch-action: manipulation;
-  z-index: 12;            /* 시트가 열려도 다시 눌러 다른 AI로 바꿀 수 있게 */
+  z-index: 12;            /* 캐릭터(6)보다 위 — 그림을 눌러도 이 버튼이 받습니다 */
 }
 
+/* 평소엔 보이지 않고, 시트에서 이 자리를 골랐을 때만 발밑에 초록 자국 */
 .hotspot .ring {
   display: block;
-  width: 5.6cqw;
-  height: 5.6cqw;
+  width: 7.6cqw;
+  height: 3cqw;
   border-radius: 50%;
-  border: 1.5px solid rgba(38, 120, 88, .92);
-  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .55), 0 2px 6px rgba(60, 76, 50, .20);
-  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+  border: 1.5px solid rgba(38, 120, 88, .95);
+  background: rgba(214, 240, 226, .62);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .5);
+  opacity: 0;
+  transform: scale(.86);
+  transition: transform .18s ease, opacity .18s ease;
 }
 
-/* 점 아래 작은 이름표 — 이 책상이 어느 파트 자리인지 */
-.spot-tag {
+.hotspot.on .ring { opacity: 1; transform: none; }
+
+/* 파트 자리 — 캐릭터 그림에 딱 맞춘 누를 곳 (아래 끝이 발밑) */
+.hotspot.part { display: block; transform: translate(-50%, -100%); }
+.hotspot.part .ring {
   position: absolute;
   left: 50%;
-  top: calc(50% + 3.7cqw);
-  transform: translateX(-50%);
-  padding: 1px 5px;
-  border-radius: 99px;
-  border: 1px solid rgba(255, 255, 255, .95);
-  background: rgba(255, 253, 247, .93);
-  box-shadow: 0 2px 5px rgba(60, 76, 50, .18);
-  color: #45563f;
-  font-size: 2.75cqw;
-  font-weight: 800;
-  letter-spacing: -.02em;
-  line-height: 1.3;
-  white-space: nowrap;
-  pointer-events: none;
+  bottom: 0;
+  transform: translate(-50%, 50%) scale(.86);
+}
+.hotspot.part.on .ring { transform: translate(-50%, 50%); }
+
+/* 총괄 콩이 — 상태와 상관없이 늘 보이는 금색 링 (유리 회의실 원탁) */
+.hotspot.mgr .ring {
+  width: 6.2cqw;
+  height: 6.2cqw;
+  background: radial-gradient(circle at 50% 32%, #fff6dd, #edc079);
+  border: 2px solid rgba(180, 124, 38, .95);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .85), 0 3px 9px rgba(120, 80, 30, .30);
+  opacity: 1;
+  transform: none;
 }
 
+/* 총괄 자리에서만 천천히 퍼지는 금색 물결 */
 .hotspot::after {
   content: "";
   position: absolute;
-  width: 9.6cqw;
-  height: 9.6cqw;
+  width: 9.5cqw;
+  height: 9.5cqw;
   border-radius: 50%;
-  border: 1.5px solid rgba(52, 140, 100, .5);
+  border: 2px solid rgba(212, 160, 62, .5);
   opacity: 0;
-  animation: pulse 2.8s ease-out infinite;
   pointer-events: none;
 }
 
-.hotspot:nth-of-type(2n)::after { animation-delay: .45s; }
-.hotspot:nth-of-type(3n)::after { animation-delay: .9s; }
-.hotspot:nth-of-type(5n)::after { animation-delay: 1.35s; }
+.hotspot.mgr::after { animation: pulse 3.2s ease-out infinite; }
 
 @keyframes pulse {
   0%   { transform: scale(.55); opacity: .85; }
@@ -461,134 +537,41 @@ ul { list-style: none; padding: 0; }
   100% { transform: scale(1); opacity: 0; }
 }
 
-.hotspot:active .ring,
-.hotspot.on .ring {
-  transform: scale(1.18);
-  border-color: #1c7247;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, .75), 0 2px 8px rgba(60, 76, 50, .24);
-}
-
-.hotspot.on::after { animation-duration: 1.6s; }
-
-/* 총괄 매니저 점 — 파트 점보다 한 단계 큰 금색 */
-.hotspot.mgr .ring {
-  width: 8.4cqw;
-  height: 8.4cqw;
-  background: radial-gradient(circle at 50% 32%, #fff6dd, #edc079);
-  border-color: rgba(180, 124, 38, .95);
-  border-width: 2px;
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, .85), 0 3px 9px rgba(120, 80, 30, .30);
-}
-
-.hotspot.mgr::after {
-  width: 13cqw;
-  height: 13cqw;
-  border-width: 2px;
-  border-color: rgba(212, 160, 62, .55);
-}
-
-.hotspot.mgr.on .ring {
-  border-color: #a9741f;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, .8), 0 2px 8px rgba(120, 80, 40, .26);
-}
-
-/* 비어 있는 새 파트 자리 — 점선 회색 + 가운데 + */
+/* 비어 있는 새 파트 자리 — 점선 회색 동그라미 + 가운데 + */
 .hotspot.spare .ring {
-  background: #f0f1e6;
-  border-color: rgba(135, 138, 112, .95);
-  border-style: dashed;
-  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .75), 0 2px 6px rgba(80, 88, 60, .16);
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 5.4cqw;
+  height: 5.4cqw;
+  background: rgba(240, 241, 230, .85);
+  border: 1.5px dashed rgba(124, 128, 104, .95);
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .75), 0 2px 6px rgba(80, 88, 60, .16);
+  opacity: 1;
+  transform: none;
 }
+
+.hotspot.mgr .spot-tag {
+  top: calc(50% + 4.4cqw);
+  color: #8a5b1c;
+  border-color: #ecd2a2;
+  background: rgba(255, 250, 238, .95);
+  box-shadow: 0 2px 6px rgba(150, 110, 40, .22);
+}
+
+.hotspot.spare .spot-tag { top: calc(50% + 3.6cqw); }
 
 .hotspot.spare .ring::before {
   content: "+";
   color: #7d8468;
-  font-size: 2.7cqw;
+  font-size: 2.6cqw;
   font-weight: 700;
   line-height: 1;
-  transform: translateY(-1%);
 }
-
-.hotspot.spare::after { border-color: rgba(135, 138, 112, .35); }
 
 .hotspot.spare.on .ring {
   border-color: #7d8468;
   box-shadow: 0 0 0 3px rgba(255, 255, 255, .8);
-}
-
-/* 대기 중 파트의 책상 — 점 대신 아주 흐린 점선 자국(빈 책상) */
-.hotspot.idle {
-  opacity: .5;
-}
-
-.hotspot.idle .ring {
-  width: 5cqw;
-  height: 5cqw;
-  border-style: dashed;
-  border-color: rgba(124, 128, 104, .9);
-  background: rgba(255, 253, 247, .30);
-  box-shadow: none;
-}
-
-.hotspot.idle::after { animation: none; opacity: 0; }
-
-/* ── 라운지 칩 (대기 중 파트) ─────────────────── */
-.lounge-tray {
-  position: absolute;
-  right: 2.5%;
-  bottom: 4%;
-  z-index: 13;             /* 점(12)보다 위 — 칩이 점의 넓은 탭 영역에 가리지 않게 */
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 3px;
-  max-width: 62%;
-  pointer-events: none;    /* 트레이 빈 곳은 그림 클릭을 막지 않게 */
-}
-
-.lounge-tray[hidden] { display: none; }
-
-.lounge-chip {
-  position: relative;
-  pointer-events: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px 6px 3px 4px;
-  border: 1px solid rgba(255, 255, 255, .95);
-  border-radius: 99px;
-  background: rgba(255, 250, 246, .94);
-  box-shadow: 0 2px 6px rgba(74, 86, 60, .24);
-  color: #6b5a4c;
-  font-family: inherit;
-  font-size: 2.95cqw;
-  font-weight: 800;
-  letter-spacing: -.02em;
-  line-height: 1.3;
-  white-space: nowrap;
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: transform .12s ease, background .18s ease;
-}
-
-/* 손가락이 닿는 면적만 위아래로 넓힘 (보이는 크기는 그대로) */
-.lounge-chip::after {
-  content: "";
-  position: absolute;
-  inset: -6px 0;
-}
-
-.lounge-chip .lc-ico { font-size: 3.3cqw; line-height: 1; }
-
-.lounge-chip:active { transform: scale(.94); background: #fff6f9; }
-
-.lounge-chip:focus-visible {
-  outline: 2px solid var(--green-deep);
-  outline-offset: 2px;
 }
 
 /* 지도 아래 요약 한 줄 */
@@ -616,6 +599,7 @@ ul { list-style: none; padding: 0; }
 @media (prefers-reduced-motion: reduce) {
   .hotspot::after { animation: none; }
   .live-dot { animation: none; }
+  .scene.ready .char-wrap { transition: none; }
 }
 
 /* ── 작업실 목록 ──────────────────────────────── */
