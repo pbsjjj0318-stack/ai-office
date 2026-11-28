@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI 오피스</title>
+<meta name="theme-color" content="#fdf1f5">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- ── 프로필 헤더 ─────────────────────────────── -->
+  <header class="top">
+    <div class="brand">
+      <div class="pf" aria-hidden="true">🐰</div>
+      <div class="brand-txt">
+        <h1 id="officeTitle">콩이 비서실</h1>
+        <p class="brand-sub"><span class="live-dot" aria-hidden="true"></span><span id="officeSub">병수님 전용 · 물금 오피스</span></p>
+      </div>
+    </div>
+    <span class="status-chip">가동 중</span>
+  </header>
+
+  <!-- ── 탭 ─────────────────────────────────────── -->
+  <nav class="tabs" role="tablist" aria-label="오피스 메뉴">
+    <button class="tab on" role="tab" id="tab-map" aria-controls="panel-map" aria-selected="true" data-tab="map" type="button">
+      <span class="tab-ico" aria-hidden="true">🗺️</span><span class="tab-lbl">오피스 맵</span>
+    </button>
+    <button class="tab" role="tab" id="tab-work" aria-controls="panel-work" aria-selected="false" data-tab="work" type="button">
+      <span class="tab-ico" aria-hidden="true">🖥️</span><span class="tab-lbl">작업실</span>
+    </button>
+    <button class="tab" role="tab" id="tab-status" aria-controls="panel-status" aria-selected="false" data-tab="status" type="button">
+      <span class="tab-ico" aria-hidden="true">📊</span><span class="tab-lbl">비서현황</span>
+    </button>
+    <button class="tab" role="tab" id="tab-memo" aria-controls="panel-memo" aria-selected="false" data-tab="memo" type="button">
+      <span class="tab-ico" aria-hidden="true">📝</span><span class="tab-lbl">메모</span>
+    </button>
+  </nav>
+
+  <!-- ── 오피스 맵 ───────────────────────────────── -->
+  <section class="panel" id="panel-map" role="tabpanel" aria-labelledby="tab-map">
+    <div class="intro">
+      <span class="badge">🏢 <b id="introName">콩이 비서실 본부</b></span>
+      <h2 id="introTitle">병수님, 일곱 자리가 준비돼 있어요</h2>
+      <p>방 안 캐릭터를 눌러 보세요. 자리마다 무슨 일을 하는지 바로 볼 수 있어요.</p>
+    </div>
+
+    <ul class="chips">
+      <li class="chip chip-on"><span aria-hidden="true">🟢</span><b>7개 파트 가동</b></li>
+      <li class="chip"><span aria-hidden="true">✨</span>움직임 ON</li>
+      <li class="chip"><span aria-hidden="true">👥</span>AI 7명</li>
+    </ul>
+
+    <div class="mapcard">
+      <div class="scene" id="scene">
+        <img class="office" src="assets/office.jpg" width="1206" height="1146"
+             alt="분홍빛 3D 사무실에서 동물 친구들이 각자 노트북으로 일하고 있는 모습">
+        <!-- 방 이름표(ROOMS)와 초록 점 버튼(AGENTS)은 app.js 가 만들어 넣습니다 -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 작업실 ─────────────────────────────────── -->
+  <section class="panel" id="panel-work" role="tabpanel" aria-labelledby="tab-work" hidden>
+    <h2 class="ptitle">작업실 <span class="pcount" id="workCount">7</span></h2>
+    <p class="phint">카드를 누르면 그 AI의 소개가 열립니다.</p>
+    <ul class="agents" id="agentList"></ul>
+  </section>
+
+  <!-- ── 비서현황 ───────────────────────────────── -->
+  <section class="panel" id="panel-status" role="tabpanel" aria-labelledby="tab-status" hidden>
+    <h2 class="ptitle">비서현황</h2>
+    <div class="stats">
+      <div class="stat"><b id="statAgents">7</b><span>AI</span></div>
+      <div class="stat"><b id="statRooms">5</b><span>파트</span></div>
+      <div class="stat"><b id="statMemos">0</b><span>메모</span></div>
+    </div>
+    <div class="gauge">
+      <div class="gauge-top"><span>지금 상태</span><b id="gaugeLabel">7명 모두 대기 중</b></div>
+      <div class="gauge-bar"><i id="gaugeFill"></i></div>
+      <p class="gauge-note">초록 점을 누르면 각 AI에게 일을 맡길 수 있어요.</p>
+    </div>
+    <ul class="status-rows" id="statusRows"></ul>
+  </section>
+
+  <!-- ── 메모 ───────────────────────────────────── -->
+  <section class="panel" id="panel-memo" role="tabpanel" aria-labelledby="tab-memo" hidden>
+    <h2 class="ptitle">메모</h2>
+    <p class="phint">이 폰에만 저장돼요. 앱을 닫아도 남아 있습니다.</p>
+    <form class="memoform" id="memoForm">
+      <input id="memoInput" type="text" maxlength="80" placeholder="메모를 적어 두세요" autocomplete="off">
+      <button type="submit">추가</button>
+    </form>
+    <ul class="memos" id="memoList"></ul>
+    <p class="empty" id="memoEmpty">아직 적어 둔 메모가 없어요.</p>
+  </section>
+
+</div>
+
+<!-- ── 바텀시트 ──────────────────────────────────── -->
+<div class="scrim" id="scrim" hidden></div>
+
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetName" hidden>
+  <div class="grip" aria-hidden="true"></div>
+  <button class="close" id="sheetClose" type="button" aria-label="닫기">✕</button>
+  <div class="who">
+    <div class="avatar" id="sheetEmoji" aria-hidden="true">🐰</div>
+    <div class="who-text">
+      <h2 id="sheetName">토끼</h2>
+      <p class="role" id="sheetRole">일정 담당</p>
+    </div>
+  </div>
+  <p class="greet" id="sheetGreet">오늘 일정 정리해 뒀어요.</p>
+</section>
+
+<script src="app.js"></script>
+</body>
+</html>
