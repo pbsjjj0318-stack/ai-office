@@ -32,15 +32,15 @@ const OFFICE = {
    대기 중이면 라운지 소파 앞으로 옮겨 갑니다. */
 const AGENTS = [
   { part: '운행', name: '곰', emoji: '🐻', role: '배차·식단 확인', greet: '오늘 배차 확인해 뒀어요.',
-    char: 'assets/char-bear.png',    desk: { x: 20.6, y: 47.6, h: 16.5 } },
+    char: 'assets/char-bear.png',    desk: { x: 20.6, y: 47.6, h: 16.0 } },
   { part: '콘텐츠', name: '여우', emoji: '🦊', role: '쇼츠 대본·소재', greet: '오늘 소재 몇 개 뽑았어요.',
     char: 'assets/char-fox.png',     desk: { x: 38.8, y: 55.6, h: 16.5 } },
   { part: '사무', name: '너구리', emoji: '🦝', role: '메일·서류·신청', greet: '안 읽은 메일 세어 봤어요.',
-    char: 'assets/char-raccoon.png', desk: { x: 58.4, y: 41.5, h: 17.2 } },
+    char: 'assets/char-raccoon.png', desk: { x: 58.4, y: 41.5, h: 16.8 } },
   { part: '집안', name: '강아지', emoji: '🐶', role: '예주·집안 일정', greet: '예주 일정 챙겨 뒀어요.',
-    char: 'assets/char-dog.png',     desk: { x: 16.8, y: 63.6, h: 16.5 } },
+    char: 'assets/char-dog.png',     desk: { x: 16.8, y: 63.6, h: 17.4 } },
   { part: '돈', name: '토끼', emoji: '🐰', role: '포인트·구독·청구서', greet: '이번 달 쓸 돈 정리했어요.',
-    char: 'assets/char-rabbit.png',  desk: { x: 29.1, y: 73.1, h: 16.5 } },
+    char: 'assets/char-rabbit.png',  desk: { x: 29.1, y: 73.1, h: 17.1 } },
 ];
 
 /* 라운지 자리 — 오른쪽 아래 소파 앞. 대기 중인 파트가 이 순서대로 들어갑니다.
